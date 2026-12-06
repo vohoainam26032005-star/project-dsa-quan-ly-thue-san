@@ -1,0 +1,10 @@
+# file sinh ra khi build / chay
+*.exe
+*.o
+*.bmp
+anh_chup/
+# Code::Blocks
+bin/
+obj/
+*.depend
+*.layout
