@@ -8,11 +8,13 @@ Kịch bản lệnh soạn bằng Excel, lưu thành `.csv`. Chương trình đ�
 | Thư mục / file | Ai sửa | Nội dung |
 |---|---|---|
 | `include/` | cả nhóm, **Nam quyết định** | File `.h` dùng chung. Đã chốt thì không tự sửa |
-| `ds/` | Dương (phiên A, nhánh `phien-a`) | 7 ADT template tự viết + unit test |
-| `core/` | Vũ (phiên B, nhánh `phien-b`) | Đọc CSV, bộ chạy lệnh, giải thuật |
+| `ds/` | Dương (phiên A, nhánh `phien-a`) | ADT template tự viết: `DynamicArray`, `DList`, `Stack`, `Queue`, `BST`, `AVL`, `HashTable`, `MinHeap` |
+| `core/` | Vũ (phiên B, nhánh `phien-b`) | Đọc CSV, bộ chạy lệnh, sắp xếp, tham lam, quy hoạch động |
 | `gui/`, `main.cpp` | Nam (phiên C, nhánh `phien-c`) | Vẽ bằng graphics.h, ghép chương trình |
-| `data/` | Vũ | `san.csv`, `lenh.csv`, sau này `lenh_test.csv`, `lenh_lon.csv` |
-| `docs/` | cả nhóm | Biên bản họp, báo cáo, slide |
+| `data/` | Vũ | `san.csv`, `khach.csv`, `lenh.csv` (demo), `lenh_test.csv` (kiểm thử), `lenh_lon.csv` (10.000 lệnh), `kich_ban.xlsx` (soạn lệnh bằng Excel) |
+| `tests/` | cả nhóm | Unit test và kiểm thử tích hợp |
+| `benchmark/` | Nam | Đo hiệu năng, số liệu và biểu đồ Excel |
+| `docs/` | cả nhóm | Báo cáo, slide, kịch bản demo, đề xuất bước 0 |
 | `thu_vien/winbgim/` | – | Thư viện graphics.h (WinBGIm) đã build sẵn cho MinGW 32-bit |
 
 ## Biên dịch và chạy
@@ -21,22 +23,24 @@ Yêu cầu: MinGW **32-bit** (`C:\MinGW\bin\g++.exe`, đã thử với GCC 6.3.0
 Không cần chép gì vào `C:\MinGW`: thư viện nằm sẵn trong `thu_vien/winbgim/`.
 
 ```
-build.bat          (bấm đúp hoặc gõ trong thư mục project)
-app.exe
+build.bat              bấm đúp hoặc gõ trong thư mục project
+app.exe                chạy data/lenh.csv
+app.exe data/x.csv     chạy file lệnh khác
+kiem_thu.bat           biên dịch và chạy toàn bộ kiểm thử
+do_hieu_nang.bat       đo thời gian, ghi benchmark/thoi_gian.csv
 ```
-
-`build.bat` tự chọn bộ chạy lệnh: dùng `core/bo_chay_lenh.cpp` của Vũ nếu đã có, còn chưa có thì dùng bản giả lập `gui/bo_chay_lenh_tam.cpp`.
 
 | Phím | Tác dụng |
 |---|---|
-| `1` – `4` | Đổi màn hình: 1 lịch sân, 2 cây BST/AVL, 3 bảng băm, 4 Queue/Stack |
+| `1` – `5` | Đổi màn hình: 1 lịch sân, 2 cây AVL/BST, 3 bảng băm, 4 Queue/Stack, 5 DSLK đôi và giải thuật |
+| `B` | Màn hình 2: đổi giữa cây AVL và BST |
 | `Space` | Chạy lệnh tiếp theo trong `lenh.csv` rồi vẽ lại |
 | `←` `→` | Xem ngày trước / sau |
 | `R` | Chạy lại từ đầu |
 | `P` | Chụp màn hình ra `anh_chup/` |
 | `Esc` | Thoát |
 
-Chụp ảnh tự động (dùng cho báo cáo): `app.exe --chup 8` chạy 8 lệnh rồi lưu 4 màn hình ra `anh_chup/`.
+Chụp ảnh tự động (dùng cho báo cáo): `app.exe --chup 8` chạy 8 lệnh rồi lưu các màn hình ra `anh_chup/`.
 
 **Lưu ý:** g++ 6.3 không đọc được đường dẫn có dấu tiếng Việt, nên `build.bat` chỉ dùng đường dẫn tương đối.
 Nếu tự gõ lệnh g++ thì phải `cd` vào thư mục project trước.
@@ -52,7 +56,11 @@ TIM,,,,,0901234567,
 TIM_TRONG,,05/12,18:00,19:00,,
 TOPK,,,,,,3
 THONG_KE,,,,,,
+GOI_Y_LUOT,S01,07/12,,,,
+GOI_Y_TIEN,S01,07/12,,,,
 ```
+
+`GOI_Y_LUOT` chọn được nhiều lượt nhất (tham lam), `GOI_Y_TIEN` chọn được nhiều tiền nhất (quy hoạch động), trên các phiếu đã đặt và đang chờ của một sân trong một ngày. `THONG_KE` ghi thêm `bao_cao.csv`.
 
 Lưu từ Excel dạng **CSV UTF-8**, không dấu. Ngày là `dd/mm`, giờ là `hh:mm`, khung giờ là khoảng nửa mở `[BatDau, KetThuc)`.
 
@@ -60,7 +68,7 @@ Lưu từ Excel dạng **CSV UTF-8**, không dấu. Ngày là `dd/mm`, giờ là
 
 - Nhánh: `main` (bản đã ghép), `phien-a` (Dương), `phien-b` (Vũ), `phien-c` (Nam).
 - Mỗi người chỉ sửa thư mục của mình, làm trên nhánh của mình, rồi gộp vào `main`.
-- Không commit `app.exe`, `*.o`, `anh_chup/` (đã có trong `.gitignore`).
+- Không commit `app.exe`, `*.o`, `anh_chup/`, `bao_cao.csv` (đã có trong `.gitignore`).
 
 ## Thư viện WinBGIm
 

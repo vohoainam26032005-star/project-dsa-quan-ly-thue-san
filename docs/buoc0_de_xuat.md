@@ -2,6 +2,8 @@
 
 *Nam soạn ngày 06/12/2026. Họp xong thì sửa file này thành biên bản.*
 
+> Cập nhật 26/12/2026: phần mềm đã hoàn thành. Khi khác với bản đề xuất này thì theo code và `README.md`: thêm lệnh `GOI_Y_LUOT`, `GOI_Y_TIEN`, hàm `napKhach`, file `khach.csv` và màn hình 5.
+
 ## 1. Kiểu nghiệp vụ (`include/kieu_nghiep_vu.h`)
 
 | Kiểu | Trường chính | Ghi chú |
