@@ -38,7 +38,10 @@ static void testMang() {
     b[0] = 99;
     KT(a[0] == 5 && b.getLen() == 2);                     // sao chep sau, khong dung chung bo nho
     for (int i = 0; i < 100; i++) a.addLast(a[0]);        // x nam ngay trong mang dang noi rong
-    KT(a.getLen() == 102 && a[101] == 5);
+    DynamicArray<int> e;
+    e.addLast(1); e.addLast(2); e.addLast(3);
+    e.addItem(0, e[1]);                                   // x bi doi cho trong luc chen
+    KT(a.getLen() == 102 && a[101] == 5 && e[0] == 2 && e[2] == 2);
     bool nem = false;
     try { a.getItem(500); } catch (const char*) { nem = true; }
     KT(nem);
@@ -166,6 +169,16 @@ static void testVeLen() {
         if (v[i].khoa != ma[i] || v[i].thuTu != i || v[i].canBang != 0) dung = false;
         if (v[i].cha < 0) goc++;
         else if (v[v[i].cha].tang + 1 != v[i].tang) dung = false;
+    }
+    // chen, xoa ngau nhien: moi nut cua cay AVL luon co |cao(trai) - cao(phai)| <= 1
+    AVL<Ma> a;
+    static NutVe w[100];
+    for (int i = 0; i < 3000; i++) {
+        char s[8];
+        std::sprintf(s, "%02d", std::rand() % 100);
+        if (std::rand() % 2) a.insert(Ma(s)); else a.remove(Ma(s));
+        int m = a.veLen(w, 100);
+        for (int j = 0; j < m; j++) if (w[j].canBang > 1 || w[j].canBang < -1) dung = false;
     }
     KT(n == 7 && goc == 1 && dung && v[3].cha == -1);
 }

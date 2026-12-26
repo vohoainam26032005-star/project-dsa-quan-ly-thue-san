@@ -14,7 +14,7 @@ Kịch bản lệnh soạn bằng Excel, lưu thành `.csv`. Chương trình đ�
 | `data/` | Vũ | `san.csv`, `khach.csv`, `lenh.csv` (demo), `lenh_test.csv` (kiểm thử), `lenh_lon.csv` (10.000 lệnh), `kich_ban.xlsx` (soạn lệnh bằng Excel) |
 | `tests/` | cả nhóm | Unit test và kiểm thử tích hợp |
 | `benchmark/` | Nam | Đo hiệu năng, số liệu và biểu đồ Excel |
-| `docs/` | cả nhóm | Báo cáo, slide, kịch bản demo, đề xuất bước 0 |
+| `docs/` | cả nhóm | Báo cáo, `Giai_thich_code.docx` (giải thích từng đoạn code), slide, kịch bản demo, đề xuất bước 0 |
 | `thu_vien/winbgim/` | – | Thư viện graphics.h (WinBGIm) đã build sẵn cho MinGW 32-bit |
 
 ## Biên dịch và chạy
