@@ -4,7 +4,7 @@
 // Queue: cac o nam ngang, mui ten tu front -> rear (FIFO).
 //        DAT bi trung lich -> enqueue o rear; HUY giai phong gio -> dequeue o front.
 // Stack: cac o chong len nhau, top o tren cung (LIFO).
-//        Moi lenh DAT/HUY thanh cong -> push; UNDO -> pop.
+//        Moi lenh DAT, HUY -> push; UNDO -> pop.
 #include "do_hoa.h"
 
 #include <graphics.h>
@@ -19,7 +19,7 @@ static void veNhanMui(int x, int yNhan, int yMui, const char* nhan, int mau) {
 static void veQueue(const TrangThaiVe& tt, int top, int bottom) {
     int trang = COLOR(255, 255, 255);
     chu(40, top + 14, "Hang cho (Queue) - vao o REAR, ra o FRONT", MAU_CHU, 22);
-    chu(40, top + 42, "DAT bi trung lich -> enqueue.  HUY lam trong gio -> nguoi o front duoc xep vao (dequeue).",
+    chu(40, top + 42, "DAT bi trung lich -> enqueue.  HUY lam trong gio -> xet lan luot tu front, ai xep duoc thi xep (dequeue).",
         MAU_CHU_PHU, 15);
 
     int yHop = top + 110, caoHop = 78, rongHop = 150, khe = 34;
@@ -44,6 +44,9 @@ static void veQueue(const TrangThaiVe& tt, int top, int bottom) {
         chu(x + 8, yHop + 8, buf, MAU_CHU, 15, nen);
         chu(x + 8, yHop + 30, inGio(p.batDau) + " - " + inGio(p.ketThuc), MAU_CHU, 15, nen);
         chu(x + 8, yHop + 52, p.sdt, MAU_CHU_PHU, 14, nen);
+        // vua enqueue: phan tu cuoi hang duoc to vien
+        if (tt.ketQua.ma == KQ_VAO_HANG_CHO && p.id == tt.ketQua.idPhieu)
+            vienNoiBat(x, yHop, x + rongHop, yHop + caoHop);
         if (i + 1 < soVe || cat) muiTen(x + rongHop + 3, yHop + caoHop / 2, x + rongHop + khe - 3, yHop + caoHop / 2, MAU_CHU_PHU);
         x += rongHop + khe;
     }
@@ -67,7 +70,7 @@ static void veQueue(const TrangThaiVe& tt, int top, int bottom) {
 static void veStack(const TrangThaiVe& tt, int top, int bottom) {
     int trang = COLOR(255, 255, 255);
     chu(40, top + 10, "Hoan tac (Stack) - push / pop o TOP", MAU_CHU, 22);
-    chu(40, top + 38, "Moi lenh DAT/HUY thanh cong -> push.  UNDO -> pop phan tu tren cung va lam nguoc lai.",
+    chu(40, top + 38, "Moi lenh DAT, HUY -> push.  UNDO -> pop phan tu tren cung va lam nguoc lai.",
         MAU_CHU_PHU, 15);
 
     int caoO = 30, rongO = 430, xO = 150;
@@ -93,6 +96,9 @@ static void veStack(const TrangThaiVe& tt, int top, int bottom) {
         chuGiua(xO + rongO / 2, yDay - caoO + 6, "Stack rong", MAU_CHU_PHU, 16);
         return;
     }
+    // DAT duoc xep, DAT vao hang cho va HUY deu push 1 ban ghi
+    bool vuaPush = (tt.loaiVuaChay == LENH_DAT || tt.loaiVuaChay == LENH_HUY) &&
+                   (tt.ketQua.ma == KQ_THANH_CONG || tt.ketQua.ma == KQ_VAO_HANG_CHO);
     // hoanTac[0] la top -> ve tu duoi len: phan tu duoi cung la hoanTac[soVe-1]
     char buf[48];
     int y = yDay;
@@ -108,11 +114,16 @@ static void veStack(const TrangThaiVe& tt, int top, int bottom) {
         int nen = laTop ? COLOR(219, 234, 254) : trang;
         hop(xO, y + 2, xO + rongO, y + caoO - 2, nen, laTop ? MAU_NHAN : MAU_VIEN);
         chu(xO + 10, y + 5, tt.hoanTac[i].moTa, MAU_CHU, 15, nen);
+        if (laTop && vuaPush)
+            vienNoiBat(xO, y + 2, xO + rongO, y + caoO - 2);
         if (laTop) {
             chu(xO - 110, y + 6, "TOP", MAU_NHAN, 17);
             muiTen(xO - 66, y + caoO / 2, xO - 10, y + caoO / 2, MAU_NHAN);
         }
     }
+    if (vuaPush) chu(xO + rongO + 30, yDay - 50, "Vua PUSH 1 phan tu", MAU_NOI_BAT, 16);
+    else if (tt.loaiVuaChay == LENH_UNDO && tt.ketQua.ma == KQ_THANH_CONG)
+        chu(xO + rongO + 30, yDay - 50, "Vua POP 1 phan tu (UNDO)", MAU_NOI_BAT, 16);
     std::sprintf(buf, "So phan tu: %d", tt.soHoanTac);
     chu(xO + rongO + 30, yDay - 20, buf, MAU_CHU_PHU, 15);
 }

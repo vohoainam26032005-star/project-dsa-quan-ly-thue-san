@@ -1,11 +1,12 @@
 // main.cpp - Chuong trinh chinh. Phien C - Nam.
 //
 // Cach chay:
-//   app.exe                         doc data/san.csv va data/lenh.csv, mo cua so
-//   app.exe san.csv lenh.csv        chi dinh file khac
-//   app.exe --chup N                chay N lenh roi chup 4 man hinh ra anh_chup/ va thoat
+//   app.exe                         doc san.csv, khach.csv, lenh.csv trong data/, mo cua so
+//   app.exe lenh.csv                chay file lenh khac, vd app.exe data/lenh_test.csv
+//   app.exe --chup N                chay N lenh roi chup 5 man hinh ra anh_chup/ va thoat
 //                                   (dung de lay hinh cho bao cao / kiem tra nhanh)
-// Phim: 1-4 doi man hinh, Space chay lenh tiep, <- -> doi ngay, R chay lai, P chup anh, Esc thoat.
+// Phim: 1-5 doi man hinh, Space chay lenh tiep, <- -> doi ngay, B doi cay AVL/BST,
+//       R chay lai, P chup anh, Esc thoat.
 #include "include/bo_chay_lenh.h"
 #include "gui/do_hoa.h"
 
@@ -33,14 +34,19 @@ static int ngayMacDinh(const TrangThaiVe& tt) {
     return 0;
 }
 
-static void chupCa4(TrangThaiVe& tt, int ngayXem, const char* tienTo) {
+static void chupTatCa(TrangThaiVe& tt, int ngayXem, const char* tienTo) {
     CreateDirectoryA("anh_chup", NULL);
     char ten[128];
-    for (int m = 1; m <= 4; m++) {
+    for (int m = 1; m <= SO_MAN_HINH; m++) {
         veManHinh(m, tt, ngayXem);
         std::sprintf(ten, "anh_chup/%s_man_hinh_%d.bmp", tienTo, m);
         chupManHinh(ten);
     }
+    tt.xemBST = true;                                        // them 1 anh cay BST de so sanh
+    veManHinh(2, tt, ngayXem);
+    std::sprintf(ten, "anh_chup/%s_man_hinh_2_BST.bmp", tienTo);
+    chupManHinh(ten);
+    tt.xemBST = false;
 }
 
 int main(int argc, char** argv) {
@@ -48,15 +54,14 @@ int main(int argc, char** argv) {
     const char* fileLenh = "data/lenh.csv";
     int soLenhChup = -1;
 
-    int soThamSo = 0;   // tham so vi tri: [san.csv] [lenh.csv]
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--chup") == 0 && i + 1 < argc) soLenhChup = std::atoi(argv[++i]);
-        else if (soThamSo == 0) { fileSan = argv[i]; soThamSo++; }
-        else if (soThamSo == 1) { fileLenh = argv[i]; soThamSo++; }
+        else fileLenh = argv[i];
     }
 
     BoChayLenh bo;
     bool coSan = bo.napSan(fileSan);
+    bo.napKhach("data/khach.csv");      // khong co file nay van chay duoc
     bool coLenh = bo.napLenh(fileLenh);
 
     TrangThaiVe tt;
@@ -76,7 +81,7 @@ int main(int argc, char** argv) {
         bo.layTrangThaiVe(tt);
         char tienTo[32];
         std::sprintf(tienTo, "sau_%02d_lenh", tt.lenhDaChay);
-        chupCa4(tt, ngayMacDinh(tt), tienTo);
+        chupTatCa(tt, ngayMacDinh(tt), tienTo);
         dongCuaSo();
         return 0;
     }
@@ -92,7 +97,8 @@ int main(int argc, char** argv) {
 
         int c = docPhim();
         if (c == 27) break;                                   // Esc
-        else if (c >= '1' && c <= '4') manHinh = c - '0';
+        else if (c >= '1' && c < '1' + SO_MAN_HINH) manHinh = c - '0';
+        else if (c == 'b' || c == 'B') tt.xemBST = !tt.xemBST;
         else if (c == ' ') {
             if (bo.conLenh()) {
                 bo.chayLenhTiepTheo();

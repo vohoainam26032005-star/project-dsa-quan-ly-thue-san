@@ -42,7 +42,7 @@ void veManHinhLich(const TrangThaiVe& tt, int ngayXem, int top, int bottom) {
     int yTruc = top + 84;                  // hang ghi gio
     int y0 = yTruc + 24;
     int soHang = tt.soSan > 0 ? tt.soSan : 1;
-    int caoHang = (bottom - 20 - y0) / soHang;
+    int caoHang = (bottom - 26 - y0) / soHang;
     if (caoHang > 70) caoHang = 70;
     int yCuoi = y0 + caoHang * soHang;
 
@@ -73,6 +73,15 @@ void veManHinhLich(const TrangThaiVe& tt, int ngayXem, int top, int bottom) {
         chu(LE_TRAI + 8, ya + caoHang / 2 - 17, tt.dsSan[s].ma, MAU_CHU, 18);
         chuVua(LE_TRAI + 8, ya + caoHang / 2 + 3, RONG_NHAN - 14, tt.dsSan[s].ten, "", MAU_CHU_PHU, 13, MAU_NEN);
 
+        // phieu vua bi bo (HUY / hoan tac DAT): khung net dut o cho cu (ve truoc de khong de len chu cua phieu khac)
+        const PhieuDat& c = tt.phieuVuaBo;
+        if (tt.coPhieuVuaBo && c.ngay == ngayXem && c.maSan == tt.dsSan[s].ma) {
+            setcolor(MAU_NOI_BAT);
+            setlinestyle(DASHED_LINE, 0, 1);
+            rectangle(xTheoPhut(c.batDau, x0, x1) + 1, ya + 3, xTheoPhut(c.ketThuc, x0, x1) - 1, yb - 3);
+            setlinestyle(SOLID_LINE, 0, 1);
+        }
+
         // cac phieu cua san s trong ngay dang xem
         for (int i = 0; i < tt.soPhieu; i++) {
             const PhieuDat& p = tt.dsPhieu[i];
@@ -90,9 +99,15 @@ void veManHinhLich(const TrangThaiVe& tt, int ngayXem, int top, int bottom) {
                 std::string gio = inGio(p.batDau) + "-" + inGio(p.ketThuc);
                 chuVua(xa + 5, ya + 28, rong, gio, inGio(p.batDau), MAU_CHU, 13, mau);
             }
+            if (p.id == tt.ketQua.idPhieu) vienNoiBat(xa, ya + 6, xb, yb - 6);   // phieu vua them
         }
+
+        // TIM_TRONG: danh dau san con trong
+        for (int i = 0; i < tt.soSanTrong; i++)
+            if (tt.sanTrong[i] == tt.dsSan[s].ma) chu(LE_TRAI + 88, ya + caoHang / 2 - 17, "trong", MAU_OK, 15);
     }
     setcolor(MAU_VIEN);
     rectangle(LE_TRAI, y0, x1, yCuoi);
     line(x0, y0, x0, yCuoi);
+    chu(LE_TRAI, yCuoi + 5, "Vien do: phieu vua them.   Net dut do: phieu vua bi bo.", MAU_NOI_BAT, 13);
 }

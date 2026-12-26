@@ -1,9 +1,6 @@
 // bo_chay_lenh.h - Giao dien bo chay lenh (core/ cua Vu cai dat).
 //
-// BAN DE XUAT cho Hop Buoc 0. gui/ va main.cpp chi goi cac ham duoi day.
-//   - Tuan 6: Vu cai bang STL tam (core/bo_chay_lenh.cpp).
-//     Trong luc cho, gui/bo_chay_lenh_tam.cpp la ban gia lap cua Nam de test giao dien.
-//   - Tuan 8: thay STL tam bang ADT cua Duong (ds/), giu nguyen giao dien nay.
+// gui/ va main.cpp chi goi cac ham duoi day, khong biet ben trong dung cau truc du lieu nao.
 #ifndef BO_CHAY_LENH_H
 #define BO_CHAY_LENH_H
 
@@ -17,6 +14,9 @@ public:
 
     // Doc san.csv (MaSan,TenSan,GiaGio). Tra ve false neu khong mo duoc file.
     bool napSan(const char* tenFile);
+    // Doc khach.csv (SDT,TenKhach) vao bang bam. Khong co file nay cung chay duoc:
+    // khach moi se duoc them khi co lenh DAT.
+    bool napKhach(const char* tenFile);
     // Doc lenh.csv vao danh sach lenh cho chay. Tra ve false neu khong mo duoc file.
     bool napLenh(const char* tenFile);
 
@@ -28,7 +28,7 @@ public:
     void layTrangThaiVe(TrangThaiVe& tt) const;
 
 private:
-    struct DuLieu;      // an chi tiet cai dat (STL tam hoac ADT cua Duong)
+    struct DuLieu;      // cac cau truc du lieu trong ds/, an sau con tro
     DuLieu* d;
     BoChayLenh(const BoChayLenh&);
     BoChayLenh& operator=(const BoChayLenh&);

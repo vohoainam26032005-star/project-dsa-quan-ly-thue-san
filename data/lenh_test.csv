@@ -1,0 +1,37 @@
+Lenh,San,Ngay,BatDau,KetThuc,SDT,K,MongDoi,MoTa
+DAT,S01,05/12,07:00,08:00,0901234567,,OK,Dat vao san con trong
+DAT,S01,05/12,08:00,09:00,0938888123,,OK,Dat sat gio: phieu truoc ket thuc dung 08:00
+DAT,S01,05/12,07:30,08:30,0909000111,,CHO,Trung ca phieu lien truoc va lien sau
+DAT,S01,05/12,06:00,10:00,0912345678,,CHO,Bao trum nhieu phieu
+DAT,S01,05/12,07:15,07:45,0977111222,,CHO,Nam gon ben trong phieu khac
+DAT,S02,05/12,07:00,08:00,0901234567,,OK,Cung gio nhung khac san
+DAT,S01,06/12,07:00,08:00,0901234567,,OK,Cung gio nhung khac ngay
+DAT,S01,05/12,07:00,07:30,0988777666,,CHO,Trung dung gio bat dau
+DAT,S01,05/12,10:00,10:00,0901234567,,LOI,Gio ket thuc bang gio bat dau
+DAT,S01,05/12,11:00,10:00,0901234567,,LOI,Gio ket thuc truoc gio bat dau
+DAT,S99,05/12,07:00,08:00,0901234567,,LOI,San khong ton tai
+DAT,S01,31/02,07:00,08:00,0901234567,,LOI,Ngay khong co that
+DAT,S01,05/12,abc,08:00,0901234567,,LOI,Nhap chu vao o gio
+DAT,S01,05/12,12:00,13:00,,,LOI,Thieu so dien thoai
+XEM,S01,05/12,12:00,13:00,0901234567,,LOI,Ten lenh khong co
+HUY,S01,05/12,12:00,,,,KHONG,Huy phieu khong ton tai
+HUY,S01,05/12,07:00,,,,OK,Huy: phieu cho #5 vua khung gio trong nen duoc xep
+UNDO,,,,,,,OK,Hoan tac HUY: phieu #1 tro lai va #5 ve lai hang cho
+UNDO,,,,,,,OK,Hoan tac DAT da vao hang cho: bo #8
+TIM,,,,,0901234567,,OK,Tim khach co trong bang bam
+TIM,,,,,0000000000,,KHONG,Tim khach khong co
+TIM_TRONG,,05/12,07:00,08:00,,,OK,S01 va S02 ban nen con 6 san
+TOPK,,,,,,2,OK,Top 2 khach nhieu luot nhat
+TOPK,,,,,,0,LOI,K phai lon hon 0
+GOI_Y_LUOT,S01,05/12,,,,,OK,Tham lam tren phieu da dat va dang cho
+GOI_Y_TIEN,S01,05/12,,,,,OK,Quy hoach dong tren cung du lieu
+GOI_Y_TIEN,S05,05/12,,,,,KHONG,San khong co phieu nao trong ngay
+THONG_KE,,,,,,,OK,Doanh thu theo san va ghi bao_cao.csv
+UNDO,,,,,,,OK,Hoan tac den khi stack rong
+UNDO,,,,,,,OK,
+UNDO,,,,,,,OK,
+UNDO,,,,,,,OK,
+UNDO,,,,,,,OK,
+UNDO,,,,,,,OK,
+UNDO,,,,,,,OK,Bo phieu dau tien
+UNDO,,,,,,,KHONG,Stack rong

@@ -8,3 +8,5 @@ bin/
 obj/
 *.depend
 *.layout
+# ket qua lenh THONG_KE
+/bao_cao.csv

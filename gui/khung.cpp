@@ -1,13 +1,14 @@
-// khung.cpp - Khung do hoa chung: cua so, thanh tab 1-4, thanh trang thai,
+// khung.cpp - Khung do hoa chung: cua so, thanh tab 1-5, thanh trang thai,
 // ham ve tien ich. Phien C - Nam (tuan 5).
 #include "do_hoa.h"
 
 #include <graphics.h>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
-#include <vector>
 
 int MAU_NEN, MAU_CHU, MAU_CHU_PHU, MAU_VIEN, MAU_NHAN, MAU_OK, MAU_CANH_BAO, MAU_LOI;
+int MAU_NOI_BAT, MAU_NEN_NOI_BAT;
 
 static int trangAn = 1;   // trang dang ve (double buffering)
 
@@ -20,6 +21,8 @@ static void khoiTaoMau() {
     MAU_OK       = COLOR(22, 163, 74);
     MAU_CANH_BAO = COLOR(217, 119, 6);
     MAU_LOI      = COLOR(220, 38, 38);
+    MAU_NOI_BAT     = COLOR(225, 29, 72);
+    MAU_NEN_NOI_BAT = COLOR(255, 228, 230);
 }
 
 void moCuaSo() {
@@ -43,11 +46,12 @@ static void datCoChu(int co) {
     coDangDung = co;
 }
 
-static std::vector<char> bufChu;
+// outtextxy cua WinBGIm nhan char* (khong const) nen phai chep ra bo dem; chuoi qua dai thi cat bot
 static char* cstr(const std::string& s) {
-    bufChu.assign(s.begin(), s.end());
-    bufChu.push_back('\0');
-    return &bufChu[0];
+    static char buf[256];
+    std::strncpy(buf, s.c_str(), sizeof(buf) - 1);
+    buf[sizeof(buf) - 1] = '\0';
+    return buf;
 }
 
 void chu(int x, int y, const std::string& s, int mau, int coChu, int nen) {
@@ -77,6 +81,13 @@ void hop(int x1, int y1, int x2, int y2, int mauNen, int mauVien) {
     rectangle(x1, y1, x2, y2);
 }
 
+void vienNoiBat(int x1, int y1, int x2, int y2) {
+    setcolor(MAU_NOI_BAT);
+    setlinestyle(SOLID_LINE, 0, 3);
+    rectangle(x1, y1, x2, y2);
+    setlinestyle(SOLID_LINE, 0, 1);
+}
+
 void muiTen(int x1, int y1, int x2, int y2, int mau) {
     setcolor(mau);
     setlinestyle(SOLID_LINE, 0, 2);
@@ -102,9 +113,17 @@ int mauTheoSdt(const std::string& sdt) {
     return COLOR(c[0], c[1], c[2]);
 }
 
+std::string inTien(double x) {
+    char so[40];
+    std::sprintf(so, "%.0f", x);
+    std::string s = so;
+    for (int i = (int)s.length() - 3; i > 0; i -= 3) s.insert(i, ".");
+    return s;
+}
+
 // ------------------------------------------------------------ thanh tab + trang thai
-static const char* TEN_MAN_HINH[4] = {
-    "1  Lich san", "2  Cay BST/AVL", "3  Bang bam", "4  Queue / Stack"};
+static const char* TEN_MAN_HINH[SO_MAN_HINH] = {
+    "1  Lich san", "2  Cay AVL/BST", "3  Bang bam", "4  Queue / Stack", "5  DSLK, giai thuat"};
 
 static void veThanhTab(int soManHinh) {
     hop(0, 0, RONG_CUA_SO - 1, CAO_TIEU_DE - 1, COLOR(255, 255, 255), MAU_VIEN);
@@ -112,8 +131,8 @@ static void veThanhTab(int soManHinh) {
     chu(20, 36, "Truc quan hoa cau truc du lieu", MAU_CHU_PHU, 14, COLOR(255, 255, 255));
 
     int x = 300;
-    for (int i = 0; i < 4; i++) {
-        int w = 190;
+    for (int i = 0; i < SO_MAN_HINH; i++) {
+        int w = 162;
         bool chon = (i + 1 == soManHinh);
         int nen = chon ? MAU_NHAN : COLOR(241, 243, 247);
         hop(x, 14, x + w, 50, nen, chon ? MAU_NHAN : MAU_VIEN);
@@ -149,21 +168,15 @@ static void veThanhTrangThai(const TrangThaiVe& tt) {
         else if (tt.ketQua.ma == KQ_VAO_HANG_CHO || tt.ketQua.ma == KQ_KHONG_TIM_THAY) mau = MAU_CANH_BAO;
         setfillstyle(SOLID_FILL, mau);
         fillellipse(336, y0 + 46, 5, 5);
-        chu(350, y0 + 37, tt.ketQua.thongBao, mau, 17, nen);
+        int co = 17;                                    // thong bao dai thi giam co chu cho vua
+        while (co > 11 && rongChu(tt.ketQua.thongBao, co) > RONG_CUA_SO - 350 - 15) co--;
+        chu(350, y0 + 37 + (17 - co) / 2, tt.ketQua.thongBao, mau, co, nen);
     }
 
     chu(20, y0 + 64,
-        "[1-4] doi man hinh   [Space] chay lenh tiep theo   [<- ->] doi ngay   [R] chay lai tu dau   "
-        "[P] chup anh   [Esc] thoat",
+        "[1-5] doi man hinh   [Space] chay lenh tiep theo   [<- ->] doi ngay   [B] doi cay AVL/BST   "
+        "[R] chay lai tu dau   [P] chup anh   [Esc] thoat",
         MAU_CHU_PHU, 15, nen);
-}
-
-// Man hinh chua lam (tuan 7)
-static void veChuaLam(const char* tieuDe, const char* ghiChu, int top, int bottom) {
-    int cx = RONG_CUA_SO / 2, cy = (top + bottom) / 2;
-    hop(cx - 300, cy - 70, cx + 300, cy + 70, COLOR(255, 255, 255), MAU_VIEN);
-    chuGiua(cx, cy - 40, tieuDe, MAU_CHU, 24, COLOR(255, 255, 255));
-    chuGiua(cx, cy + 5, ghiChu, MAU_CHU_PHU, 16, COLOR(255, 255, 255));
 }
 
 void veManHinh(int soManHinh, const TrangThaiVe& tt, int ngayXem) {
@@ -174,11 +187,10 @@ void veManHinh(int soManHinh, const TrangThaiVe& tt, int ngayXem) {
     int top = CAO_TIEU_DE, bottom = CAO_CUA_SO - CAO_TRANG_THAI;
     switch (soManHinh) {
         case 1: veManHinhLich(tt, ngayXem, top, bottom); break;
-        case 2: veChuaLam("Man hinh 2: Cay BST / AVL",
-                          "Lam o tuan 7 - dung du lieu tu veLen() cua Duong", top, bottom); break;
-        case 3: veChuaLam("Man hinh 3: Bang bam va chuoi khach",
-                          "Lam o tuan 7 - dung du lieu tu veLen() cua Duong", top, bottom); break;
+        case 2: veManHinhCay(tt, top, bottom); break;
+        case 3: veManHinhBangBam(tt, top, bottom); break;
         case 4: veManHinhQueueStack(tt, top, bottom); break;
+        case 5: veManHinhGiaiThuat(tt, top, bottom); break;
     }
     veThanhTab(soManHinh);
     veThanhTrangThai(tt);

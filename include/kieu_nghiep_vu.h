@@ -1,7 +1,6 @@
 // kieu_nghiep_vu.h - Cac kieu nghiep vu dung chung cho ca nhom (ds/, core/, gui/)
 //
-// BAN DE XUAT cho Hop Buoc 0. Neu Duong da co ban chot thi thay file nay bang
-// ban cua Duong. Sau khi chot: KHONG tu sua, can doi thi bao ca nhom (Nam quyet dinh).
+// Can doi thi bao ca nhom (Nam quyet dinh).
 //
 // Quy uoc:
 //   - Ngay luu dang so nguyen MMDD (05/12 -> 1205) de so sanh truc tiep.
@@ -21,14 +20,17 @@ struct San {
     std::string ten;     // San 5 nguoi so 1
     int giaGio;          // VND / gio
     San() : giaGio(0) {}
+    std::string khoa() const { return ma; }                         // khoa cua cay BST/AVL
+    bool operator<(const San& b) const { return ma < b.ma; }        // nap chong toan tu (chuong 2)
 };
 
 // ---------------------------------------------------------------- Khach
 struct Khach {
     std::string sdt;     // khoa cua bang bam
     std::string ten;
-    int soLuot;          // so lan dat, dung cho TOPK
+    int soLuot;          // so phieu dang hieu luc, dung cho TOPK
     Khach() : soLuot(0) {}
+    std::string khoa() const { return sdt; }    // HashTable dung de bam
 };
 
 // ---------------------------------------------------------------- Phieu dat
@@ -47,12 +49,6 @@ inline bool trungGio(const PhieuDat& a, const PhieuDat& b) {
            a.batDau < b.ketThuc && b.batDau < a.ketThuc;
 }
 
-// So sanh theo khoa (ngay, batDau) - dung cho mang dong / DSLK co sap xep.
-inline bool truocKhoa(const PhieuDat& a, const PhieuDat& b) {
-    if (a.ngay != b.ngay) return a.ngay < b.ngay;
-    return a.batDau < b.batDau;
-}
-
 // ---------------------------------------------------------------- Lenh (1 dong CSV)
 // Dinh dang lenh.csv:  Lenh,San,Ngay,BatDau,KetThuc,SDT,K
 enum LoaiLenh {
@@ -63,6 +59,8 @@ enum LoaiLenh {
     LENH_TIM_TRONG,  // TIM_TRONG,,05/12,18:00,19:00,   (BST)
     LENH_TOPK,       // TOPK,,,,,,3               (heap)
     LENH_THONG_KE,   // THONG_KE,,,,,             (sap xep, ghi bao_cao.csv)
+    LENH_GOI_Y_LUOT, // GOI_Y_LUOT,S01,05/12,,,   (tham lam: nhieu luot nhat)
+    LENH_GOI_Y_TIEN, // GOI_Y_TIEN,S01,05/12,,,   (quy hoach dong: nhieu tien nhat)
     LENH_KHONG_RO
 };
 
@@ -71,11 +69,11 @@ struct Lenh {
     std::string maSan;
     int ngay;
     int batDau, ketThuc;
-    std::string sdt;
+    std::string sdt;     // ngay, gio: -1 neu de trong hoac sai dinh dang
     int k;
     int dong;            // so dong trong file CSV, de bao loi
     std::string goc;     // dong CSV goc, de hien thi
-    Lenh() : loai(LENH_KHONG_RO), ngay(0), batDau(0), ketThuc(0), k(0), dong(0) {}
+    Lenh() : loai(LENH_KHONG_RO), ngay(-1), batDau(-1), ketThuc(-1), k(0), dong(0) {}
 };
 
 // Ket qua sau khi chay 1 lenh
@@ -97,6 +95,8 @@ inline LoaiLenh docLoaiLenh(const std::string& s) {
     if (s == "TIM_TRONG") return LENH_TIM_TRONG;
     if (s == "TOPK") return LENH_TOPK;
     if (s == "THONG_KE") return LENH_THONG_KE;
+    if (s == "GOI_Y_LUOT") return LENH_GOI_Y_LUOT;
+    if (s == "GOI_Y_TIEN") return LENH_GOI_Y_TIEN;
     return LENH_KHONG_RO;
 }
 
@@ -109,6 +109,8 @@ inline const char* tenLenh(LoaiLenh l) {
         case LENH_TIM_TRONG: return "TIM_TRONG";
         case LENH_TOPK: return "TOPK";
         case LENH_THONG_KE: return "THONG_KE";
+        case LENH_GOI_Y_LUOT: return "GOI_Y_LUOT";
+        case LENH_GOI_Y_TIEN: return "GOI_Y_TIEN";
         default: return "?";
     }
 }
@@ -117,7 +119,8 @@ inline const char* tenLenh(LoaiLenh l) {
 inline int docNgay(const std::string& s) {
     int d, m;
     if (std::sscanf(s.c_str(), "%d/%d", &d, &m) != 2) return -1;
-    if (d < 1 || d > 31 || m < 1 || m > 12) return -1;
+    const int soNgay[13] = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (m < 1 || m > 12 || d < 1 || d > soNgay[m]) return -1;
     return m * 100 + d;
 }
 
@@ -125,7 +128,7 @@ inline int docNgay(const std::string& s) {
 inline int docGio(const std::string& s) {
     int h, p;
     if (std::sscanf(s.c_str(), "%d:%d", &h, &p) != 2) return -1;
-    if (h < 0 || h > 24 || p < 0 || p > 59) return -1;
+    if (h < 0 || p < 0 || p > 59 || h * 60 + p > 24 * 60) return -1;
     return h * 60 + p;
 }
 
