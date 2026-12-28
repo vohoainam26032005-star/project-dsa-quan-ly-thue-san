@@ -41,10 +41,10 @@ Mỗi khối có ba dòng: nhiệm vụ, cấu trúc dữ liệu, thuật toán.
 | `Bao_cao_Quan_ly_thue_san.docx` | Báo cáo tiếng Việt |
 | `Report_Court_Rental_Management_EN.docx` | Báo cáo tiếng Anh, cùng nội dung |
 | `Slide_Quan_ly_thue_san.pptx`, `.pdf` | Slide; lời nói nằm trong phần ghi chú, bấm vào khối ở slide 4 để mở code |
-| `Kich_ban_thuyet_trinh.docx` | Lời nói từng slide, đoạn code ở file nào dòng nào, câu hỏi hay gặp, lời dẫn demo |
+| `Kich_ban_thuyet_trinh.docx` | Phần nói của Vũ, Nam, Dương theo từng slide, đoạn code ở file nào dòng nào, câu hỏi hay gặp, lời dẫn demo |
 | `Giai_thich_code.docx` | Giải thích từng đoạn code |
 | `kich_ban_demo.md` | Tóm tắt các bước demo |
-| `so_do/` | Sơ đồ khối và lưu đồ, bản Việt và Anh (`.drawio.png`) |
+| `so_do/` | Sơ đồ khối và lưu đồ, bản Việt và Anh: file gốc `.drawio` (9 trang) và ảnh `.drawio.png` |
 
 ## Biên dịch và chạy
 
