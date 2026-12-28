@@ -17,19 +17,26 @@
 // ---------------------------------------------------------------- San
 struct San {
     std::string ma;      // S01
-    std::string ten;     // San 5 nguoi so 1
-    int giaGio;          // VND / gio
-    San() : giaGio(0) {}
+    std::string ten;     // Sân VND 1
     std::string khoa() const { return ma; }                         // khoa cua cay BST/AVL
     bool operator<(const San& b) const { return ma < b.ma; }        // nap chong toan tu (chuong 2)
+};
+
+// ---------------------------------------------------------------- Khung gia
+// Gia mot gio choi trong khoang [tu, den). Ca 8 san dung chung bang gia.
+struct KhungGia {
+    int tu, den;                 // phut
+    int giaThuong, giaHSSV;      // VND / gio
+    KhungGia() : tu(0), den(0), giaThuong(0), giaHSSV(0) {}
 };
 
 // ---------------------------------------------------------------- Khach
 struct Khach {
     std::string sdt;     // khoa cua bang bam
     std::string ten;
+    bool hssv;           // hoc sinh, sinh vien: duoc tinh gia HSSV
     int soLuot;          // so phieu dang hieu luc, dung cho TOPK
-    Khach() : soLuot(0) {}
+    Khach() : hssv(false), soLuot(0) {}
     std::string khoa() const { return sdt; }    // HashTable dung de bam
 };
 
@@ -40,7 +47,8 @@ struct PhieuDat {
     int ngay;            // MMDD
     int batDau, ketThuc; // phut, [batDau, ketThuc)
     std::string sdt;
-    PhieuDat() : id(0), ngay(0), batDau(0), ketThuc(0) {}
+    double tien;         // tinh mot lan luc dat, theo bang gia va loai khach
+    PhieuDat() : id(0), ngay(0), batDau(0), ketThuc(0), tien(0) {}
 };
 
 // Hai phieu cung san, cung ngay co trung gio khong (khoang nua mo).
@@ -81,7 +89,7 @@ enum MaKetQua { KQ_THANH_CONG, KQ_VAO_HANG_CHO, KQ_KHONG_TIM_THAY, KQ_LOI };
 
 struct KetQuaLenh {
     MaKetQua ma;
-    std::string thongBao;  // khong dau, de ve bang graphics.h
+    std::string thongBao;  // UTF-8, hien o thanh trang thai
     int idPhieu;           // phieu vua thao tac (-1 neu khong co)
     KetQuaLenh() : ma(KQ_LOI), idPhieu(-1) {}
 };

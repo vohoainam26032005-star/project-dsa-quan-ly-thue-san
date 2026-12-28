@@ -97,6 +97,7 @@ public:
             for (typename DList<T>::Node* p = table[i].getHead(); p != NULL && dem < toiDa; p = p->next) {
                 ra[dem].sdt = p->data.khoa();
                 ra[dem].ten = p->data.ten;
+                ra[dem].hssv = p->data.hssv;
                 ra[dem].soLuot = p->data.soLuot;
                 ra[dem].bucket = i;
                 ra[dem].viTri = viTri++;

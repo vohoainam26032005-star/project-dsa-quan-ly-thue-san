@@ -1,85 +1,86 @@
-// man_hinh_bang_bam.cpp - Man hinh 3: bang bam khach hang. Phien C - Nam (tuan 7).
+// man_hinh_bang_bam.cpp - Man hinh 3: bang bam khach hang. Nam.
 //
-// Cot trai la mang bucket, moi bucket keo theo mot chuoi (chaining).
-// To do: bucket va khach vua duoc lenh dung toi.
+// Hang o vuong nam ngang la mang bucket, moi bucket tha xuong mot chuoi khach (chaining).
+// Mau cam: bucket va khach vua duoc lenh dung toi.
 #include "do_hoa.h"
 
 #include <graphics.h>
 #include <cstdio>
 
-void veManHinhBangBam(const TrangThaiVe& tt, int top, int bottom) {
-    int trang = COLOR(255, 255, 255);
-    chu(40, top + 14, "Bang bam khach hang (chaining) - khoa la SDT", MAU_CHU, 22);
-    if (tt.soBucket == 0) {
-        chu(40, top + 60, "Chua co bang bam", MAU_CANH_BAO, 16);
-        return;
+void veManHinhBangBam(const TrangThaiVe& tt) {
+    int y = DAU_VUNG + 10;
+    chu(LE, y, "Bảng băm", CHU, 40, true);
+    if (tt.soBucket == 0) return;
+
+    // ---- he so tai: thanh day dan, vach do la nguong rehash
+    double tai = (double)tt.soKhach / tt.soBucket;
+    char buf[48];
+    std::sprintf(buf, "%d khách / %d bucket = %.2f", tt.soKhach, tt.soBucket, tai);
+    for (int i = 0; buf[i] != '\0'; i++) if (buf[i] == '.') buf[i] = ',';           // so thap phan kieu Viet Nam
+    int bw = 260, bx = RONG - LE - bw, by = y + 24;
+    chuPhai(bx - 18, y + 14, buf, CHU, 25);
+    hopBo(bx, by, bx + bw, by + 16, 8, COLOR(222, 228, 224));
+    if (tai > 0) hopBo(bx, by, bx + 16 + (int)((bw - 16) * tai), by + 16, 8, SAN_TRONG);
+    int xn = bx + 8 + (bw - 16) * 3 / 4;
+    doan(xn, by - 7, xn, by + 22, LOI, 3);
+    chuGiua(xn, by - 27, "0,75", LOI, 18, true);
+
+    // ---- khach vua dung toi va cach tinh bucket
+    const KhachVe* vua = tt.sdtVuaDung == "" ? NULL : timKhach(tt, tt.sdtVuaDung);
+    if (vua != NULL) {
+        std::string s = "hash(" + vua->sdt + ") = " + so(vua->bucket);
+        int x = LE + rongChu("Bảng băm", 40, true) + 36, w = rongChu(s, 26, true) + 36;
+        hopBo(x, y + 4, x + w, y + 46, 21, NHAN_NHAT);
+        chu(x + 18, y + 12, s, CHO, 26, true);
     }
 
-    // ---- thong so va thanh load factor
-    char buf[160];
-    double tai = (double)tt.soKhach / tt.soBucket;
-    std::sprintf(buf, "%d khach / %d bucket   ->   load factor = %.2f", tt.soKhach, tt.soBucket, tai);
-    chu(40, top + 46, buf, MAU_CHU_PHU, 16);
-    int bx = 470, bw = 240, by = top + 52;
-    hop(bx, by, bx + bw, by + 14, COLOR(233, 236, 239), MAU_VIEN);
-    setfillstyle(SOLID_FILL, tai > 0.75 ? MAU_LOI : MAU_OK);
-    int w = (int)(bw * (tai > 1 ? 1 : tai));
-    if (w > 1) bar(bx + 1, by + 1, bx + w, by + 14);
-    setcolor(MAU_LOI);
-    setlinestyle(SOLID_LINE, 0, 2);
-    line(bx + bw * 3 / 4, by - 5, bx + bw * 3 / 4, by + 19);
-    setlinestyle(SOLID_LINE, 0, 1);
-    chu(bx + bw + 14, top + 46, "vuot 0.75 thi rehash   |   trong ngoac: so phieu", MAU_CHU_PHU, 15);
+    // ---- cac bucket: ve nhieu nhat 80, moi hang 40
+    int soVe = tt.soBucket < 80 ? tt.soBucket : 80, soHang = soVe > 40 ? 2 : 1;
+    int moiHang = (soVe + soHang - 1) / soHang;
+    int o = (RONG - 2 * LE) / moiHang;
+    if (o > 170) o = 170;
+    bool daydu = o >= 70;                                       // du cho de ghi ten khach
+    int xDau = (RONG - o * moiHang) / 2, yDau = DAU_VUNG + 100;
+    int caoHang = (CUOI_VUNG - yDau) / soHang;
+    int caoBucket = daydu ? 44 : 26, r = daydu ? 25 : o / 2 - 3;
+    int buoc = daydu ? 142 : 2 * r + 14;                        // khoang cach 2 khach trong chuoi
+    int toiDa = (caoHang - caoBucket - 20) / buoc;
+    if (r > 25) r = 25;
+    int dau = vua != NULL ? vua->bucket / 80 * 80 : 0;          // bang lon: chon nhom 80 bucket co khach vua dung
+    for (int b = dau; b < dau + soVe && b < tt.soBucket; b++) {
+        int x = xDau + (b - dau) % moiHang * o, ya = yDau + (b - dau) / moiHang * caoHang, xg = x + o / 2;
+        bool noi = vua != NULL && vua->bucket == b;
+        hopBo(x + 2, ya, x + o - 2, ya + caoBucket, daydu ? 8 : 4, noi ? NHAN : CHINH);
+        chuGiua(xg, ya + (daydu ? 9 : 5), so(b), TRANG, daydu ? 26 : (b > 999 ? 13 : 16), true);
 
-    // ---- bucket nao vua dung
-    int bucketVua = -1;
-    for (int i = 0; i < tt.soKhachVe; i++)
-        if (!tt.sdtVuaDung.empty() && tt.khach[i].sdt == tt.sdtVuaDung) {
-            bucketVua = tt.khach[i].bucket;
-            std::sprintf(buf, " %% %d = %d  ->  vi tri %d trong chuoi", tt.soBucket, bucketVua, tt.khach[i].viTri + 1);
-            chu(40, top + 70, "hash(" + tt.sdtVuaDung + ")" + buf, MAU_NOI_BAT, 16);
-        }
-
-    // ---- cac bucket: 1 cot, nhieu hon 17 bucket thi chia 2 cot
-    int soCot = tt.soBucket > 17 ? 2 : 1;
-    int moiCot = (tt.soBucket + soCot - 1) / soCot;
-    int y0 = top + 102, cao = (bottom - 8 - y0) / moiCot;
-    if (cao > 52) cao = 52;
-    int rongCot = (RONG_CUA_SO - 80) / soCot;
-    int rongChiSo = 54, rongO = soCot == 1 ? 260 : 150, khe = 30;
-    int toiDa = (rongCot - rongChiSo) / (rongO + khe);
-    int co = cao >= 34 ? 15 : (cao >= 24 ? 13 : 10);
-    int dem = cao >= 34 ? 4 : 2;                     // khoang ho giua 2 hang
-
-    for (int b = 0; b < tt.soBucket; b++) {
-        int x = 40 + (b / moiCot) * rongCot, y = y0 + (b % moiCot) * cao;
-        int ya = y + dem, yb = y + cao - dem, yg = (ya + yb) / 2, yc = yg - co * 13 / 20;
-        bool noi = b == bucketVua;
-        int nen = noi ? MAU_NOI_BAT : COLOR(219, 234, 254);
-        hop(x, y, x + rongChiSo, y + cao, nen, noi ? MAU_NOI_BAT : MAU_NHAN);
-        std::sprintf(buf, "%d", b);
-        chuGiua(x + rongChiSo / 2, yc, buf, noi ? trang : MAU_CHU, co, nen);
-
-        int soTrongChuoi = 0;
+        int dem = 0;
         for (int i = 0; i < tt.soKhachVe; i++) {
             const KhachVe& k = tt.khach[i];
             if (k.bucket != b) continue;
-            soTrongChuoi++;
+            dem++;
             if (k.viTri >= toiDa) continue;
-            int xo = x + rongChiSo + khe + k.viTri * (rongO + khe);
-            bool vua = k.sdt == tt.sdtVuaDung;
-            int nenO = vua ? MAU_NEN_NOI_BAT : trang;
-            muiTen(xo - khe + 2, yg, xo - 2, yg, noi ? MAU_NOI_BAT : MAU_CHU_PHU);
-            hop(xo, ya, xo + rongO, yb, nenO, MAU_VIEN);
-            std::sprintf(buf, "%s (%d)", k.sdt.c_str(), k.soLuot);
-            chu(xo + 8, yc, buf, MAU_CHU, co, nenO);
-            if (soCot == 1) chu(xo + 14 + rongChu(buf, co), yc, k.ten, MAU_CHU_PHU, co, nenO);
-            if (vua) vienNoiBat(xo, ya, xo + rongO, yb);
+            int yk = ya + caoBucket + k.viTri * buoc;           // dau mui ten
+            bool chon = vua != NULL && k.sdt == vua->sdt;
+            if (daydu) {
+                muiTen(xg, yk + 3, xg, yk + 26, chon ? NHAN : CHU_PHU);
+                int yt = yk + 28;
+                hopBo(x + 2, yt, x + o - 2, yt + 110, 10, TRANG, chon ? NHAN : VIEN, chon ? 3 : 1);
+                veKhach(xg, yt + 33, r, k.sdt, k.ten);
+                chuGiua(xg, yt + 61, tenNgan(k.ten, k.sdt), CHU, 21, true);
+                if (k.hssv) veNhanHSSV(xg, yt + 85, true);
+                else chuGiua(xg, yt + 83, k.ten == "" ? "khách mới" : ".." + k.sdt.substr(k.sdt.length() - 4), CHU_PHU, 17);
+                if (k.soLuot > 0) {                             // so phieu dang dat
+                    tron(xg + 24, yt + 14, 11, NHAN, TRANG, 1);
+                    chuGiua(xg + 24, yt + 5, so(k.soLuot), TRANG, 17, true);
+                }
+            }
+            else {
+                doan(xg, yk + 2, xg, yk + 12, chon ? NHAN : CHU_PHU, 2);
+                if (chon) tron(xg, yk + 12 + r, r + 3, NHAN);
+                veKhach(xg, yk + 12 + r, r, k.sdt, k.ten);
+            }
         }
-        if (soTrongChuoi == 0) chu(x + rongChiSo + 10, yc, "NULL", MAU_CHU_PHU, co > 13 ? 13 : co);
-        if (soTrongChuoi > toiDa) {
-            std::sprintf(buf, "+%d", soTrongChuoi - toiDa);
-            chu(x + rongChiSo + toiDa * (rongO + khe) + 4, yc, buf, MAU_CHU_PHU, co);
-        }
+        if (dem == 0) chuGiua(xg, ya + caoBucket + 8, "–", CHU_PHU, 20);
+        if (dem > toiDa) chuGiua(xg, ya + caoHang - 20, "+" + so(dem - toiDa), CHU_PHU, 16);
     }
 }

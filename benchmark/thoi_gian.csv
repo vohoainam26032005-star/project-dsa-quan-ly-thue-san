@@ -1,68 +1,68 @@
 Bang,N,CachLam,GiaTri,DonVi
-trung_lich,1000,Duyet tuan tu O(k),0.4697,us/lan
-trung_lich,1000,Tim nhi phan O(log k),0.0423,us/lan
-trung_lich,10000,Duyet tuan tu O(k),4.1874,us/lan
-trung_lich,10000,Tim nhi phan O(log k),0.0597,us/lan
-trung_lich,100000,Duyet tuan tu O(k),35.3769,us/lan
-trung_lich,100000,Tim nhi phan O(log k),0.085,us/lan
-tim_khach,1000,Duyet mang O(n),2.7258,us/lan
-tim_khach,1000,Bang bam O(1),0.0246,us/lan
-tim_khach,10000,Duyet mang O(n),27.8952,us/lan
-tim_khach,10000,Bang bam O(1),0.0235999,us/lan
-tim_khach,100000,Duyet mang O(n),212.894,us/lan
-tim_khach,100000,Bang bam O(1),0.0273999,us/lan
+trung_lich,1000,Duyet tuan tu O(k),0.3611,us/lan
+trung_lich,1000,Tim nhi phan O(log k),0.0299,us/lan
+trung_lich,10000,Duyet tuan tu O(k),3.5711,us/lan
+trung_lich,10000,Tim nhi phan O(log k),0.0528,us/lan
+trung_lich,100000,Duyet tuan tu O(k),35.5336,us/lan
+trung_lich,100000,Tim nhi phan O(log k),0.0816,us/lan
+tim_khach,1000,Duyet mang O(n),2.7106,us/lan
+tim_khach,1000,Bang bam O(1),0.0234,us/lan
+tim_khach,10000,Duyet mang O(n),28.213,us/lan
+tim_khach,10000,Bang bam O(1),0.0248,us/lan
+tim_khach,100000,Duyet mang O(n),221.756,us/lan
+tim_khach,100000,Bang bam O(1),0.0288,us/lan
 cay_cao,1000,BST,999,tang
-cay_chen,1000,BST,5.8795,ms
-cay_tim,1000,BST,0.6259,us/lan
+cay_chen,1000,BST,3.4341,ms
+cay_tim,1000,BST,0.64275,us/lan
 cay_cao,1000,AVL,9,tang
-cay_chen,1000,AVL,0.0849,ms
-cay_tim,1000,AVL,0.0552,us/lan
+cay_chen,1000,AVL,0.0861,ms
+cay_tim,1000,AVL,0.05885,us/lan
 cay_cao,2000,BST,1999,tang
-cay_chen,2000,BST,13.4229,ms
-cay_tim,2000,BST,1.2523,us/lan
+cay_chen,2000,BST,13.5535,ms
+cay_tim,2000,BST,1.3421,us/lan
 cay_cao,2000,AVL,10,tang
-cay_chen,2000,AVL,0.1837,ms
-cay_tim,2000,AVL,0.06045,us/lan
+cay_chen,2000,AVL,0.1885,ms
+cay_tim,2000,AVL,0.06345,us/lan
 cay_cao,5000,BST,4999,tang
-cay_chen,5000,BST,89.1526,ms
-cay_tim,5000,BST,5.14255,us/lan
+cay_chen,5000,BST,91.4256,ms
+cay_tim,5000,BST,5.2758,us/lan
 cay_cao,5000,AVL,12,tang
-cay_chen,5000,AVL,0.4699,ms
-cay_tim,5000,AVL,0.0695,us/lan
+cay_chen,5000,AVL,0.483,ms
+cay_tim,5000,AVL,0.07405,us/lan
 cay_cao,10000,BST,9999,tang
-cay_chen,10000,BST,351.716,ms
-cay_tim,10000,BST,11.0531,us/lan
+cay_chen,10000,BST,359.927,ms
+cay_tim,10000,BST,11.1804,us/lan
 cay_cao,10000,AVL,13,tang
-cay_chen,10000,AVL,1.0189,ms
-cay_tim,10000,AVL,0.0797,us/lan
+cay_chen,10000,AVL,0.9939,ms
+cay_tim,10000,AVL,0.08495,us/lan
 cay_cao,20000,BST,19999,tang
-cay_chen,20000,BST,1439.28,ms
-cay_tim,20000,BST,22.3836,us/lan
+cay_chen,20000,BST,1529.39,ms
+cay_tim,20000,BST,24.1363,us/lan
 cay_cao,20000,AVL,14,tang
-cay_chen,20000,AVL,2.0964,ms
-cay_tim,20000,AVL,0.08895,us/lan
+cay_chen,20000,AVL,2.405,ms
+cay_tim,20000,AVL,0.1037,us/lan
 sap_xep,1000,Insertion sort,0.2956,ms
-sap_xep,1000,Merge sort,0.2302,ms
-sap_xep,1000,Quick sort,0.0296,ms
-sap_xep,10000,Insertion sort,30.3835,ms
-sap_xep,10000,Merge sort,2.3937,ms
-sap_xep,10000,Quick sort,0.5879,ms
-sap_xep,100000,Insertion sort,3074.41,ms
-sap_xep,100000,Merge sort,25.7633,ms
-sap_xep,100000,Quick sort,7.5074,ms
-sap_xep_san,1000,Insertion sort,0.00149997,ms
-sap_xep_san,1000,Merge sort,0.1549,ms
-sap_xep_san,1000,Quick sort,0.9655,ms
-sap_xep_san,5000,Insertion sort,0.00729998,ms
-sap_xep_san,5000,Merge sort,0.7991,ms
-sap_xep_san,5000,Quick sort,24.1321,ms
-sap_xep_san,10000,Insertion sort,0.0146,ms
-sap_xep_san,10000,Merge sort,1.5046,ms
-sap_xep_san,10000,Quick sort,96.4848,ms
-xoa_giua,1000,Mang dong O(n),21.1186,us/lan
-xoa_giua,1000,DSLK doi O(1),0.025,us/lan
-xoa_giua,10000,Mang dong O(n),280.457,us/lan
-xoa_giua,10000,DSLK doi O(1),0.0372,us/lan
-xoa_giua,100000,Mang dong O(n),2823.07,us/lan
-xoa_giua,100000,DSLK doi O(1),0.0386001,us/lan
-chuong_trinh,10000,Chay het lenh_lon.csv,63.8069,ms
+sap_xep,1000,Merge sort,0.1755,ms
+sap_xep,1000,Quick sort,0.0294,ms
+sap_xep,10000,Insertion sort,35.6063,ms
+sap_xep,10000,Merge sort,2.3034,ms
+sap_xep,10000,Quick sort,0.6021,ms
+sap_xep,100000,Insertion sort,4133.25,ms
+sap_xep,100000,Merge sort,26.0032,ms
+sap_xep,100000,Quick sort,8.5662,ms
+sap_xep_san,1000,Insertion sort,0.0017,ms
+sap_xep_san,1000,Merge sort,0.1736,ms
+sap_xep_san,1000,Quick sort,1.1306,ms
+sap_xep_san,5000,Insertion sort,0.0087,ms
+sap_xep_san,5000,Merge sort,0.8106,ms
+sap_xep_san,5000,Quick sort,28.4562,ms
+sap_xep_san,10000,Insertion sort,0.0161,ms
+sap_xep_san,10000,Merge sort,1.7658,ms
+sap_xep_san,10000,Quick sort,114.925,ms
+xoa_giua,1000,Mang dong O(n),16.911,us/lan
+xoa_giua,1000,DSLK doi O(1),0.03,us/lan
+xoa_giua,10000,Mang dong O(n),325.599,us/lan
+xoa_giua,10000,DSLK doi O(1),0.063,us/lan
+xoa_giua,100000,Mang dong O(n),3460.75,us/lan
+xoa_giua,100000,DSLK doi O(1),0.067,us/lan
+chuong_trinh,10000,Chay het lenh_lon.csv,105.83,ms

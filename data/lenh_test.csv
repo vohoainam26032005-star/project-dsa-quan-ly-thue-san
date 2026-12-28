@@ -13,6 +13,8 @@ DAT,S99,05/12,07:00,08:00,0901234567,,LOI,San khong ton tai
 DAT,S01,31/02,07:00,08:00,0901234567,,LOI,Ngay khong co that
 DAT,S01,05/12,abc,08:00,0901234567,,LOI,Nhap chu vao o gio
 DAT,S01,05/12,12:00,13:00,,,LOI,Thieu so dien thoai
+DAT,S01,05/12,04:30,06:00,0901234567,,LOI,Truoc gio mo cua 05:00
+DAT,S01,05/12,22:00,23:30,0901234567,,LOI,Sau gio dong cua 23:00
 XEM,S01,05/12,12:00,13:00,0901234567,,LOI,Ten lenh khong co
 HUY,S01,05/12,12:00,,,,KHONG,Huy phieu khong ton tai
 HUY,S01,05/12,07:00,,,,OK,Huy: phieu cho #5 vua khung gio trong nen duoc xep

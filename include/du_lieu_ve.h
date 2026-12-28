@@ -2,7 +2,7 @@
 //
 // Y tuong: gui/ KHONG doc truc tiep vao ben trong cac ADT cua Duong.
 // Sau moi lenh, bo chay lenh (core/ cua Vu) do du lieu ra struct TrangThaiVe,
-// gui/ chi viec ve struct nay. Nho vay 3 phien lam song song duoc.
+// gui/ chi viec ve struct nay. Nho vay ba nguoi lam song song duoc.
 //
 // Dung mang co dinh, khong dung STL container.
 // NutVe, KhachVe la dinh dang ma ham veLen() cua BST/AVL va HashTable do ra.
@@ -12,13 +12,14 @@
 #include <string>
 #include "kieu_nghiep_vu.h"
 
-const int VE_MAX_SAN   = 10;   // so hang toi da tren luoi lich
-const int VE_MAX_PHIEU = 200;  // so o lich toi da
+const int VE_MAX_SAN   = 8;    // so san ve duoc tren man hinh 1
+const int VE_MAX_KHUNG = 4;    // so khung gia ve duoc
+const int VE_MAX_PHIEU = 8000; // so phieu dua sang phan ve (lenh_lon.csv co 6355 phieu)
 const int VE_MAX_CHO   = 12;   // so phan tu hang cho ve duoc
 const int VE_MAX_STACK = 12;   // so phan tu stack ve duoc
 
 const int VE_MAX_NUT   = 31;   // so nut cay ve duoc
-const int VE_MAX_KHACH = 64;   // so khach trong bang bam ve duoc
+const int VE_MAX_KHACH = 3000; // so khach dua sang phan ve
 
 const int VE_MAX_MUC   = 15;   // so nut heap / so cot thong ke ve duoc
 const int VE_MAX_UNG_VIEN = 12; // so phieu ung vien (GOI_Y) ve duoc
@@ -38,20 +39,26 @@ struct NutVe {
 struct KhachVe {
     std::string sdt;
     std::string ten;    // co the rong
+    bool hssv;
     int soLuot;
     int bucket;         // chi so bucket
     int viTri;          // vi tri trong chuoi cua bucket: 0 = dau chuoi
-    KhachVe() : soLuot(0), bucket(0), viTri(0) {}
+    KhachVe() : hssv(false), soLuot(0), bucket(0), viTri(0) {}
 };
 
 // Mot phan tu trong stack hoan tac
 struct MucHoanTac {
-    std::string moTa;   // vd: "DAT S01 05/12 07:00-08:30"
+    LoaiLenh loai;      // LENH_DAT hoac LENH_HUY
+    PhieuDat phieu;
+    bool vaoCho;        // DAT: phieu vao hang cho
+    int soTuCho;        // HUY: so phieu duoc xep tu hang cho
+    MucHoanTac() : loai(LENH_KHONG_RO), vaoCho(false), soTuCho(0) {}
 };
 
 // Mot cap (ten, gia tri): nut cua heap, dong top-k, cot thong ke
 struct MucVe {
-    std::string ten;
+    std::string ma;     // SDT hoac ma san
+    std::string ten;    // ten khach hoac ten san, co the rong
     double giaTri;
     MucVe() : giaTri(0) {}
 };
@@ -68,7 +75,9 @@ struct UngVienVe {
 };
 
 struct TrangThaiVe {
-    // --- Man hinh 1: luoi lich san
+    // --- Man hinh 1: san va lich trong ngay
+    int soKhung;
+    KhungGia khung[VE_MAX_KHUNG];     // bang gia
     int soSan;
     San dsSan[VE_MAX_SAN];
     int soPhieu;
@@ -97,7 +106,6 @@ struct TrangThaiVe {
 
     // --- Man hinh 5: DSLK doi (ve tu dsPhieu) va ket qua giai thuat gan nhat
     LoaiLenh loaiGiaiThuat;           // TOPK, THONG_KE, GOI_Y_LUOT, GOI_Y_TIEN; KHONG_RO neu chua chay
-    std::string lenhGiaiThuat;        // dong CSV cua lenh do
     int soHeap;
     MucVe heap[VE_MAX_MUC];           // TOPK: mang cua min-heap, con cua i la 2i+1 va 2i+2
     int soMuc;
@@ -120,14 +128,15 @@ struct TrangThaiVe {
     int lenhDaChay, tongSoLenh;
     std::string lenhVuaChay;          // dong CSV vua chay
     KetQuaLenh ketQua;
-    int ngayGanNhat;                  // ngay cua lenh vua chay (MMDD), 0 neu chua co
+    int ngayGanNhat;                  // ngay cua lenh vua chay (MMDD), <= 0 neu khong co
+    int gioGanNhat;                   // gio bat dau trong lenh vua chay (phut), -1 neu chua co
 
-    TrangThaiVe() : soSan(0), soPhieu(0), tongSoPhieu(0), soCho(0), soHoanTac(0),
+    TrangThaiVe() : soKhung(0), soSan(0), soPhieu(0), tongSoPhieu(0), soCho(0), soHoanTac(0),
                     soNut(0), soNutBST(0), xemBST(false), soBucket(0), soKhach(0), soKhachVe(0),
                     loaiGiaiThuat(LENH_KHONG_RO), soHeap(0), soMuc(0), soUngVien(0),
                     soLuotChon(0), tienChon(0),
                     loaiVuaChay(LENH_KHONG_RO), coPhieuVuaBo(false), soSanTrong(0),
-                    lenhDaChay(0), tongSoLenh(0), ngayGanNhat(0) {}
+                    lenhDaChay(0), tongSoLenh(0), ngayGanNhat(0), gioGanNhat(-1) {}
 };
 
 #endif

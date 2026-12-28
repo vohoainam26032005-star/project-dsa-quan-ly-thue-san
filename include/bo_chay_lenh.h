@@ -12,9 +12,11 @@ public:
     BoChayLenh();
     ~BoChayLenh();
 
-    // Doc san.csv (MaSan,TenSan,GiaGio). Tra ve false neu khong mo duoc file.
+    // Doc san.csv (MaSan,TenSan). Tra ve false neu khong mo duoc file.
     bool napSan(const char* tenFile);
-    // Doc khach.csv (SDT,TenKhach) vao bang bam. Khong co file nay cung chay duoc:
+    // Doc bang_gia.csv (Tu,Den,GiaThuong,GiaHSSV). Tra ve false neu file thieu hoac sai.
+    bool napGia(const char* tenFile);
+    // Doc khach.csv (SDT,TenKhach,HSSV) vao bang bam. Khong co file nay cung chay duoc:
     // khach moi se duoc them khi co lenh DAT.
     bool napKhach(const char* tenFile);
     // Doc lenh.csv vao danh sach lenh cho chay. Tra ve false neu khong mo duoc file.

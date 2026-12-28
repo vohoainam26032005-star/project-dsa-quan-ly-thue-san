@@ -1,4 +1,4 @@
-// csv.cpp - Doc file CSV luu tu Excel. Phien B - Vu.
+// csv.cpp - Doc file CSV luu tu Excel. Vu.
 #include "csv.h"
 
 using namespace std;

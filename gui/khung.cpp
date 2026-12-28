@@ -1,214 +1,152 @@
-// khung.cpp - Khung do hoa chung: cua so, thanh tab 1-5, thanh trang thai,
-// ham ve tien ich. Phien C - Nam (tuan 5).
+// khung.cpp - Khung chung: cua so, thanh tieu de co 5 tab, thanh trang thai, doc phim va chuot.
+// Nam.
 #include "do_hoa.h"
 
 #include <graphics.h>
-#include <cmath>
-#include <cstdio>
-#include <cstring>
+#include <windows.h>
 
-int MAU_NEN, MAU_CHU, MAU_CHU_PHU, MAU_VIEN, MAU_NHAN, MAU_OK, MAU_CANH_BAO, MAU_LOI;
-int MAU_NOI_BAT, MAU_NEN_NOI_BAT;
+static int trangAn = 1;   // trang dang ve. Ve len trang an roi moi hien ra nen khong nhap nhay.
 
-static int trangAn = 1;   // trang dang ve (double buffering)
+// ------------------------------------------------------------ nut bam bang chuot
+struct Nut { int x1, y1, x2, y2, phim; };       // bam vao nut = go phim tuong ung
+static Nut dsNut[16];
+static int soNut = 0;
 
-static void khoiTaoMau() {
-    MAU_NEN      = COLOR(246, 247, 251);
-    MAU_CHU      = COLOR(33, 37, 41);
-    MAU_CHU_PHU  = COLOR(110, 117, 128);
-    MAU_VIEN     = COLOR(206, 212, 218);
-    MAU_NHAN     = COLOR(37, 99, 235);
-    MAU_OK       = COLOR(22, 163, 74);
-    MAU_CANH_BAO = COLOR(217, 119, 6);
-    MAU_LOI      = COLOR(220, 38, 38);
-    MAU_NOI_BAT     = COLOR(225, 29, 72);
-    MAU_NEN_NOI_BAT = COLOR(255, 228, 230);
+static void themNut(int x1, int y1, int x2, int y2, int phim) {
+    if (soNut == 16) return;
+    Nut n = {T(x1), T(y1), T(x2), T(y2), phim};
+    dsNut[soNut++] = n;
 }
 
-void moCuaSo() {
-    // dbflag = true: co 2 trang, ve len trang an roi moi hien -> khong nhap nhay
-    initwindow(RONG_CUA_SO, CAO_CUA_SO, "Quan ly thue san - CTDL & GT", 40, 20, true, true);
+// ------------------------------------------------------------ cua so
+void moCuaSo(double tiLeEp) {
+    // Bao cho Windows biet chuong trinh tu lo ti le man hinh. Khong goi ham nay thi Windows
+    // phong to ca cua so nhu mot tam anh (man hinh 125%, 150%) lam chu bi nhoe.
+    typedef BOOL (WINAPI *HamDPI)();
+    HamDPI ham = (HamDPI)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDPIAware");
+    if (ham != NULL) ham();
+
+    double t = tiLeEp;
+    int xCuaSo = 0;
+    if (t == 0) {
+        RECT v;                                                 // vung lam viec, khong tinh thanh taskbar
+        SystemParametersInfoA(SPI_GETWORKAREA, 0, &v, 0);
+        double tx = (v.right - v.left - 20) / (double)RONG, ty = (v.bottom - v.top - 45) / (double)CAO;
+        t = tx < ty ? tx : ty;
+        if (t > 1.6) t = 1.6;
+        xCuaSo = (int)(v.right - v.left - RONG * t) / 2 - 3;
+    }
+    datTiLe(t);
+    initwindow(T(RONG), T(CAO), "San cau long VND - CTDL & GT", xCuaSo, 0, true, true);
     khoiTaoMau();
 }
 
 void dongCuaSo() { closegraph(); }
 
-// ------------------------------------------------------------ chu
-static int coDangDung = -1;
+// ------------------------------------------------------------ thanh tieu de
+static const char* TEN_MAN_HINH[SO_MAN_HINH] = {"Sân", "Cây AVL", "Bảng băm", "Queue, Stack", "Giải thuật"};
 
-static void datCoChu(int co) {
-    if (co == coDangDung) return;
-    settextstyle(GOTHIC_FONT, HORIZ_DIR, 0);   // GOTHIC = Arial; charsize 0 -> dung ti le
-    // Ban goc cao 32 px -> nhan ti le co/32. Chieu rong = 0 de Windows tu chon dung ti le chu.
-    // (libbgi.a trong thu_vien/ da sua loi chia so nguyen o text.cxx, ban goc bi lam tron ve 0)
-    // "co" la co chu danh nghia; nhan 1.3 vi chieu cao o chu cua Windows gom ca khoang trong tren.
-    setusercharsize(0, 1, co * 13, 32 * 10);
-    coDangDung = co;
-}
+static void veTieuDe(int soManHinh) {
+    hop(0, 0, RONG, 60, CHINH);
+    veCau(LE + 14, 28, 32, TRANG);
+    chu(LE + 44, 13, "SÂN CẦU LÔNG VND", TRANG, 34, true);
 
-// outtextxy cua WinBGIm nhan char* (khong const) nen phai chep ra bo dem; chuoi qua dai thi cat bot
-static char* cstr(const std::string& s) {
-    static char buf[256];
-    std::strncpy(buf, s.c_str(), sizeof(buf) - 1);
-    buf[sizeof(buf) - 1] = '\0';
-    return buf;
-}
-
-void chu(int x, int y, const std::string& s, int mau, int coChu, int nen) {
-    datCoChu(coChu);
-    settextjustify(LEFT_TEXT, TOP_TEXT);
-    setbkcolor(nen < 0 ? MAU_NEN : nen);
-    setcolor(mau);
-    outtextxy(x, y, cstr(s));
-    setbkcolor(MAU_NEN);
-}
-
-void chuGiua(int x, int y, const std::string& s, int mau, int coChu, int nen) {
-    chu(x - rongChu(s, coChu) / 2, y, s, mau, coChu, nen);
-}
-
-int rongChu(const std::string& s, int coChu) {
-    datCoChu(coChu);
-    return textwidth(cstr(s));
-}
-
-// ------------------------------------------------------------ hinh
-void hop(int x1, int y1, int x2, int y2, int mauNen, int mauVien) {
-    setfillstyle(SOLID_FILL, mauNen);
-    bar(x1, y1, x2, y2);
-    setcolor(mauVien);
-    setlinestyle(SOLID_LINE, 0, 1);
-    rectangle(x1, y1, x2, y2);
-}
-
-void vienNoiBat(int x1, int y1, int x2, int y2) {
-    setcolor(MAU_NOI_BAT);
-    setlinestyle(SOLID_LINE, 0, 3);
-    rectangle(x1, y1, x2, y2);
-    setlinestyle(SOLID_LINE, 0, 1);
-}
-
-void muiTen(int x1, int y1, int x2, int y2, int mau) {
-    setcolor(mau);
-    setlinestyle(SOLID_LINE, 0, 2);
-    line(x1, y1, x2, y2);
-    double goc = std::atan2((double)(y2 - y1), (double)(x2 - x1));
-    const double L = 10, MO = 0.45;
-    int ax = (int)(x2 - L * std::cos(goc - MO)), ay = (int)(y2 - L * std::sin(goc - MO));
-    int bx = (int)(x2 - L * std::cos(goc + MO)), by = (int)(y2 - L * std::sin(goc + MO));
-    int dinh[8] = {x2, y2, ax, ay, bx, by, x2, y2};
-    setfillstyle(SOLID_FILL, mau);
-    setlinestyle(SOLID_LINE, 0, 1);
-    fillpoly(4, dinh);
-}
-
-// Moi khach mot mau (cung SDT -> cung mau) de nhin luoi lich de phan biet
-int mauTheoSdt(const std::string& sdt) {
-    static const int bang[8][3] = {
-        {96, 165, 250}, {52, 211, 153}, {251, 191, 36}, {244, 114, 182},
-        {167, 139, 250}, {45, 212, 191}, {251, 146, 60}, {163, 230, 53}};
-    unsigned h = 0;
-    for (size_t i = 0; i < sdt.size(); i++) h = h * 31 + (unsigned char)sdt[i];
-    const int* c = bang[h % 8];
-    return COLOR(c[0], c[1], c[2]);
-}
-
-std::string inTien(double x) {
-    char so[40];
-    std::sprintf(so, "%.0f", x);
-    std::string s = so;
-    for (int i = (int)s.length() - 3; i > 0; i -= 3) s.insert(i, ".");
-    return s;
-}
-
-// ------------------------------------------------------------ thanh tab + trang thai
-static const char* TEN_MAN_HINH[SO_MAN_HINH] = {
-    "1  Lich san", "2  Cay AVL/BST", "3  Bang bam", "4  Queue / Stack", "5  DSLK, giai thuat"};
-
-static void veThanhTab(int soManHinh) {
-    hop(0, 0, RONG_CUA_SO - 1, CAO_TIEU_DE - 1, COLOR(255, 255, 255), MAU_VIEN);
-    chu(20, 10, "QUAN LY THUE SAN", MAU_NHAN, 20, COLOR(255, 255, 255));
-    chu(20, 36, "Truc quan hoa cau truc du lieu", MAU_CHU_PHU, 14, COLOR(255, 255, 255));
-
-    int x = 300;
-    for (int i = 0; i < SO_MAN_HINH; i++) {
-        int w = 162;
-        bool chon = (i + 1 == soManHinh);
-        int nen = chon ? MAU_NHAN : COLOR(241, 243, 247);
-        hop(x, 14, x + w, 50, nen, chon ? MAU_NHAN : MAU_VIEN);
-        chuGiua(x + w / 2, 23, TEN_MAN_HINH[i], chon ? COLOR(255, 255, 255) : MAU_CHU, 16, nen);
-        x += w + 10;
+    int x = RONG - LE;                                          // xep cac tab tu phai sang trai
+    for (int i = SO_MAN_HINH - 1; i >= 0; i--) {
+        bool chon = i + 1 == soManHinh;
+        std::string ten = so(i + 1) + "  " + TEN_MAN_HINH[i];
+        int w = rongChu(ten, 23, chon) + 32;
+        x -= w;
+        if (chon) hopBo(x, 11, x + w, 49, 19, TRANG);
+        chu(x + 16, 18, ten, chon ? CHINH : COLOR(205, 228, 216), 23, chon);
+        themNut(x, 8, x + w, 52, '1' + i);
+        x -= 6;
     }
 }
 
-static void veThanhTrangThai(const TrangThaiVe& tt) {
-    int y0 = CAO_CUA_SO - CAO_TRANG_THAI;
-    int nen = COLOR(255, 255, 255);
-    hop(0, y0, RONG_CUA_SO - 1, CAO_CUA_SO - 1, nen, MAU_VIEN);
-
-    char buf[64];
-    std::sprintf(buf, "Lenh %d / %d", tt.lenhDaChay, tt.tongSoLenh);
-    chu(20, y0 + 12, buf, MAU_CHU, 17, nen);
-
-    // thanh tien do
-    int px = 140, pw = 160;
-    hop(px, y0 + 16, px + pw, y0 + 28, COLOR(233, 236, 239), MAU_VIEN);
-    if (tt.tongSoLenh > 0 && tt.lenhDaChay > 0) {
-        setfillstyle(SOLID_FILL, MAU_NHAN);
-        bar(px + 1, y0 + 17, px + 1 + (pw - 2) * tt.lenhDaChay / tt.tongSoLenh, y0 + 28);
-    }
-
-    std::string lenh = tt.lenhVuaChay.empty() ? "(chua chay lenh nao - bam Space)" : tt.lenhVuaChay;
-    chu(330, y0 + 12, "Lenh vua chay:", MAU_CHU_PHU, 16, nen);
-    chu(330 + rongChu("Lenh vua chay:", 16) + 10, y0 + 11, lenh, MAU_CHU, 17, nen);
-
-    if (tt.lenhDaChay > 0) {
-        int mau = MAU_LOI;
-        if (tt.ketQua.ma == KQ_THANH_CONG) mau = MAU_OK;
-        else if (tt.ketQua.ma == KQ_VAO_HANG_CHO || tt.ketQua.ma == KQ_KHONG_TIM_THAY) mau = MAU_CANH_BAO;
-        setfillstyle(SOLID_FILL, mau);
-        fillellipse(336, y0 + 46, 5, 5);
-        int co = 17;                                    // thong bao dai thi giam co chu cho vua
-        while (co > 11 && rongChu(tt.ketQua.thongBao, co) > RONG_CUA_SO - 350 - 15) co--;
-        chu(350, y0 + 37 + (17 - co) / 2, tt.ketQua.thongBao, mau, co, nen);
-    }
-
-    chu(20, y0 + 64,
-        "[1-5] doi man hinh   [Space] chay lenh tiep theo   [<- ->] doi ngay   [B] doi cay AVL/BST   "
-        "[R] chay lai tu dau   [P] chup anh   [Esc] thoat",
-        MAU_CHU_PHU, 15, nen);
+// ------------------------------------------------------------ thanh trang thai
+// Ve 1 phim bam kieu ban phim, canh phai tai x, tra ve mep trai
+static int vePhim(int x, int y, const char* phim, const char* viec, int maPhim) {
+    int wViec = rongChu(viec, 19), wPhim = rongChu(phim, 18, true) + 18;
+    int xa = x - wViec - 8 - wPhim;
+    hopBo(xa, y, xa + wPhim, y + 28, 6, TRANG, VIEN, 1);
+    chu(xa + 9, y + 5, phim, CHU, 18, true);
+    chu(xa + wPhim + 8, y + 5, viec, CHU_PHU, 19);
+    themNut(xa, y - 4, x, y + 32, maPhim);
+    return xa - 20;
 }
 
-void veManHinh(int soManHinh, const TrangThaiVe& tt, int ngayXem) {
+static void veTrangThai(int soManHinh, const TrangThaiVe& tt) {
+    int y = CUOI_VUNG;
+    hop(0, y, RONG, CAO, COLOR(234, 239, 235));
+    hop(0, y, RONG, y + 5, VIEN);                               // tien do: da chay bao nhieu lenh
+    if (tt.tongSoLenh > 0) hop(0, y, RONG * tt.lenhDaChay / tt.tongSoLenh, y + 5, NHAN);
+
+    // ---- cac phim dung duoc o man hinh nay
+    int x = RONG - LE, yp = y + 32;
+    x = vePhim(x, yp, "Esc", "Thoát", 27);
+    x = vePhim(x, yp, "R", "Lại từ đầu", 'r');
+    if (soManHinh == 2) x = vePhim(x, yp, "B", tt.xemBST ? "Xem AVL" : "Xem BST", 'b');
+    if (soManHinh == 1) {
+        x = vePhim(x, yp, "↑ ↓", "Giờ", 1000 + KEY_DOWN);
+        x = vePhim(x, yp, "← →", "Ngày", 1000 + KEY_RIGHT);
+    }
+    x = vePhim(x, yp, "Space", "Chạy tiếp", ' ');
+
+    // ---- ket qua lenh vua chay
+    if (tt.lenhDaChay == 0) {
+        chu(LE, y + 32, "Bấm Space để chạy lệnh đầu tiên", CHU, 26, true);
+        return;
+    }
+    bool ok = tt.ketQua.ma == KQ_THANH_CONG, loi = tt.ketQua.ma == KQ_LOI;
+    int mau = ok ? SAN_TRONG : (loi ? LOI : CHO);
+    tron(LE + 18, y + 45, 18, mau);
+    if (ok) { doan(LE + 10, y + 45, LE + 16, y + 52, TRANG, 3); doan(LE + 16, y + 52, LE + 27, y + 38, TRANG, 3); }
+    else chuGiua(LE + 18, y + 32, loi ? "×" : "!", TRANG, 27, true);
+
+    int co = 25, rong = x - LE - 60;                            // cau dai thi giam co chu cho vua
+    while (co > 14 && rongChu(tt.ketQua.thongBao, co, true) > rong) co--;
+    chu(LE + 50, y + 17 + (25 - co) / 2, tt.ketQua.thongBao, CHU, co, true);
+    chu(LE + 50, y + 51, "Lệnh " + so(tt.lenhDaChay) + "/" + so(tt.tongSoLenh) + ":  " + tt.lenhVuaChay, CHU_PHU, 20);
+}
+
+// ------------------------------------------------------------ ve ca man hinh
+void veManHinh(int soManHinh, const TrangThaiVe& tt, int ngayXem, int gioXem) {
     setactivepage(trangAn);
-    setbkcolor(MAU_NEN);
-    cleardevice();
-
-    int top = CAO_TIEU_DE, bottom = CAO_CUA_SO - CAO_TRANG_THAI;
+    soNut = 0;
+    hop(0, 0, RONG + 1, CAO + 1, NEN);
     switch (soManHinh) {
-        case 1: veManHinhLich(tt, ngayXem, top, bottom); break;
-        case 2: veManHinhCay(tt, top, bottom); break;
-        case 3: veManHinhBangBam(tt, top, bottom); break;
-        case 4: veManHinhQueueStack(tt, top, bottom); break;
-        case 5: veManHinhGiaiThuat(tt, top, bottom); break;
+        case 1: veManHinhSan(tt, ngayXem, gioXem); break;
+        case 2: veManHinhCay(tt); break;
+        case 3: veManHinhBangBam(tt); break;
+        case 4: veManHinhQueueStack(tt); break;
+        case 5: veManHinhGiaiThuat(tt); break;
     }
-    veThanhTab(soManHinh);
-    veThanhTrangThai(tt);
-
+    veTieuDe(soManHinh);
+    veTrangThai(soManHinh, tt);
     setvisualpage(trangAn);
     trangAn = 1 - trangAn;
 }
 
 void chupManHinh(const char* tenFile) {
-    // trang vua hien la trang 1 - trangAn
-    int dangHien = 1 - trangAn;
-    setactivepage(dangHien);
-    writeimagefile(tenFile, 0, 0, RONG_CUA_SO - 1, CAO_CUA_SO - 1);
+    setactivepage(1 - trangAn);                                 // trang vua hien ra
+    writeimagefile(tenFile, 0, 0, T(RONG) - 1, T(CAO) - 1);
     setactivepage(trangAn);
 }
 
+// Cho toi khi co phim hoac bam chuot trung mot nut
 int docPhim() {
-    int c = getch();
-    if (c == 0) return 1000 + getch();   // phim dac biet: mui ten, F1...
-    return c;
+    while (true) {
+        if (kbhit()) {
+            int c = getch();
+            return c == 0 ? 1000 + getch() : c;                 // phim dac biet: 0 roi toi ma phim
+        }
+        if (ismouseclick(WM_LBUTTONDOWN)) {
+            int x, y;
+            getmouseclick(WM_LBUTTONDOWN, x, y);
+            for (int i = 0; i < soNut; i++)
+                if (x >= dsNut[i].x1 && x <= dsNut[i].x2 && y >= dsNut[i].y1 && y <= dsNut[i].y2) return dsNut[i].phim;
+        }
+        delay(15);
+    }
 }

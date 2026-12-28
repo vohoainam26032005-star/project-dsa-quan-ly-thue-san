@@ -1,97 +1,83 @@
-// man_hinh_cay.cpp - Man hinh 2: cay san BST/AVL. Phien C - Nam (tuan 7).
+// man_hinh_cay.cpp - Man hinh 2: cay san BST/AVL. Nam.
 //
-// Chuong trinh dung cay AVL; phim B de xem cay BST chen cung thu tu (de thay BST bi lech).
-// Moi nut la mot san (khoa = ma san). Hoanh do = thu tu duyet trung thu tu nen
-// cac canh khong bao gio cat nhau, tung do = tang cua nut.
-// To do: duong di tu goc den san vua duoc lenh dung toi (duong tim kiem).
+// Moi nut la mot san (khoa = ma san). Hoanh do = thu tu duyet trung thu tu nen cac canh
+// khong bao gio cat nhau, tung do = tang cua nut. So trong o tron nho = he so can bang.
+// Mau cam: duong di tu goc den san vua duoc lenh dung toi.
 #include "do_hoa.h"
 
 #include <graphics.h>
-#include <cstdio>
 
-void veManHinhCay(const TrangThaiVe& tt, int top, int bottom) {
-    int trang = COLOR(255, 255, 255);
+void veManHinhCay(const TrangThaiVe& tt) {
     const NutVe* nut = tt.xemBST ? tt.nutBST : tt.nut;
     int soNut = tt.xemBST ? tt.soNutBST : tt.soNut;
-    chu(40, top + 14, tt.xemBST ? "Cay BST - cung du lieu, khong can bang (chi de so sanh)"
-                                : "Cay AVL - danh sach san, khoa la ma san", MAU_CHU, 22);
-    if (soNut == 0) {
-        chu(40, top + 60, "Cay rong: chua nap duoc san.csv", MAU_CANH_BAO, 16);
-        return;
-    }
+    int y = DAU_VUNG + 10;
+    chu(LE, y, tt.xemBST ? "Cây BST" : "Cây AVL", CHU, 40, true);
+    if (soNut == 0) { chu(LE, y + 60, "Cây rỗng", CHO, 26); return; }
 
-    // ---- duong tim kiem: tu nut vua dung di nguoc len goc
+    // ---- duong tim kiem: tu nut can tim di nguoc len goc
     bool trenDuong[VE_MAX_NUT];
-    int dich = -1, maxTang = 0, soSoSanh = 0;
+    int dich = -1, maxTang = 0, soBuoc = 0;
     for (int i = 0; i < soNut; i++) {
         trenDuong[i] = false;
         if (nut[i].tang > maxTang) maxTang = nut[i].tang;
-        if (!tt.sanVuaDung.empty() && nut[i].khoa == tt.sanVuaDung) dich = i;
+        if (tt.sanVuaDung != "" && nut[i].khoa == tt.sanVuaDung) dich = i;
     }
-    for (int i = dich; i >= 0 && !trenDuong[i]; i = nut[i].cha) { trenDuong[i] = true; soSoSanh++; }
+    for (int i = dich; i >= 0 && !trenDuong[i]; i = nut[i].cha) { trenDuong[i] = true; soBuoc++; }
 
-    char buf[160];
-    std::sprintf(buf, "So nut: %d   |   Chieu cao: %d   |   So canh moi nut: he so can bang = cao(trai) - cao(phai)   |   phim B: xem %s",
-                 soNut, maxTang, tt.xemBST ? "AVL" : "BST");
-    chu(40, top + 46, buf, MAU_CHU_PHU, 15);
-    if (tt.loaiVuaChay == LENH_TIM_TRONG)
-        chu(40, top + 70, "TIM_TRONG duyet ca cay theo trung thu tu, nut xanh la san con trong", MAU_OK, 16);
-    else if (dich >= 0) {
-        std::sprintf(buf, "Tim san %s: di qua %d nut tu goc (duong mau do)", tt.sanVuaDung.c_str(), soSoSanh);
-        chu(40, top + 70, buf, MAU_NOI_BAT, 16);
+    // ---- hai con so chinh o goc phai
+    std::string a = "Chiều cao " + so(maxTang);
+    int x = RONG - LE - rongChu(a, 28, true) - 36;
+    hopBo(x, y, RONG - LE, y + 44, 22, tt.xemBST ? COLOR(250, 222, 218) : CHINH_NHAT);
+    chu(x + 18, y + 8, a, tt.xemBST ? LOI : CHINH, 28, true);
+    if (dich >= 0) {
+        std::string b = "Tìm " + tt.sanVuaDung + ": " + so(soBuoc) + " bước";
+        int w = rongChu(b, 28, true) + 36;
+        x -= w + 14;
+        hopBo(x, y, x + w, y + 44, 22, NHAN_NHAT);
+        chu(x + 18, y + 8, b, CHO, 28, true);
     }
 
-    // ---- toa do
-    int yCay = top + 130, yDuyet = bottom - 46;
-    int o = (RONG_CUA_SO - 80) / soNut;
-    int dy = maxTang > 0 ? (yDuyet - 70 - yCay) / maxTang : 0;
-    if (dy > 90) dy = 90;
-    int r = 26;
-    if (r > o / 2 + 6) r = o / 2 + 6;
-    if (maxTang > 0 && r > dy * 2 / 5) r = dy * 2 / 5;
-    if (r < 9) r = 9;
-    int x[VE_MAX_NUT], y[VE_MAX_NUT];
+    // ---- toa do cac nut
+    int yGoc = DAU_VUNG + 110, yDuoi = CUOI_VUNG - 100;
+    int o = (RONG - 2 * LE) / soNut;
+    int dy = maxTang > 0 ? (yDuoi - yGoc) / maxTang : 0;
+    if (dy > 130) dy = 130;
+    int w = 116, h = 62;                                        // moi nut la mot mat san nho
+    if (h > dy - 12 && maxTang > 0) { h = dy - 12; w = h * 2; }
+    if (w > o + 20) { w = o + 20; h = w / 2; }
+    int px[VE_MAX_NUT], py[VE_MAX_NUT];
     for (int i = 0; i < soNut; i++) {
-        x[i] = 40 + o * nut[i].thuTu + o / 2;
-        y[i] = yCay + dy * nut[i].tang;
+        px[i] = LE + o * nut[i].thuTu + o / 2;
+        py[i] = yGoc + dy * nut[i].tang;
     }
 
     // ---- canh truoc, nut sau
     for (int i = 0; i < soNut; i++) {
         int c = nut[i].cha;
-        if (c < 0) continue;
-        bool noi = trenDuong[i];
-        setcolor(noi ? MAU_NOI_BAT : MAU_CHU_PHU);
-        setlinestyle(SOLID_LINE, 0, noi ? 3 : 1);
-        line(x[c], y[c], x[i], y[i]);
+        if (c >= 0) doan(px[c], py[c], px[i], py[i], trenDuong[i] ? NHAN : COLOR(160, 172, 165), trenDuong[i] ? 5 : 2);
     }
     for (int i = 0; i < soNut; i++) {
-        int nen = trang, vien = MAU_NHAN;
-        bool sanTrong = false;
-        for (int k = 0; k < tt.soSanTrong; k++) if (tt.sanTrong[k] == nut[i].khoa) sanTrong = true;
-        if (sanTrong) { nen = COLOR(187, 247, 208); vien = MAU_OK; }
-        else if (trenDuong[i]) { nen = i == dich ? MAU_NOI_BAT : MAU_NEN_NOI_BAT; vien = MAU_NOI_BAT; }
-        setcolor(vien);
-        setlinestyle(SOLID_LINE, 0, 2);
-        setfillstyle(SOLID_FILL, nen);
-        fillellipse(x[i], y[i], r, r);
-        int co = r >= 20 ? 16 : 12;
-        chuGiua(x[i], y[i] - co * 13 / 20, nut[i].khoa, i == dich && !sanTrong ? trang : MAU_CHU, co, nen);
-        // he so can bang: |bf| > 1 la mat can bang (AVL khong bao gio co)
-        int bf = nut[i].canBang;
-        std::sprintf(buf, "%d", bf);
-        // con trai thi ghi ben trai, con phai ghi ben phai de khong de len canh noi voi cha
-        bool conTrai = nut[i].cha >= 0 && nut[i].thuTu < nut[nut[i].cha].thuTu;
-        int xBf = conTrai ? x[i] - r - 5 - rongChu(buf, 13) : x[i] + r + 5;
-        chu(xBf, y[i] - r - 3, buf, (bf > 1 || bf < -1) ? MAU_LOI : MAU_CHU_PHU, 13);
+        int x1 = px[i] - w / 2, y1 = py[i] - h / 2, x2 = px[i] + w / 2, y2 = py[i] + h / 2;
+        if (trenDuong[i]) hopBo(x1 - 5, y1 - 5, x2 + 5, y2 + 5, 12, NHAN);
+        bool trong = false;
+        for (int k = 0; k < tt.soSanTrong; k++) if (tt.sanTrong[k] == nut[i].khoa) trong = true;
+        if (trong) hopBo(x1 - 5, y1 - 5, x2 + 5, y2 + 5, 12, COLOR(130, 200, 160));
+        hopBo(x1, y1, x2, y2, 8, i == dich ? CHO : SAN_TRONG, TRANG, 2);
+        int co = h > 40 ? 32 : h * 3 / 4;
+        chuGiua(px[i], py[i] - co / 2, nut[i].khoa, TRANG, co, true);
+        // he so can bang: AVL luon la -1, 0, 1; BST co the vuot ra ngoai
+        int bf = nut[i].canBang, r = h > 40 ? 15 : 11;
+        bool lech = bf > 1 || bf < -1;
+        tron(x2 - 4, y1 + 2, r, lech ? LOI : TRANG, lech ? TRANG : VIEN, 1);
+        chuGiua(x2 - 4, y1 + 2 - r * 2 / 3, so(bf), lech ? TRANG : CHU, r * 4 / 3, true);
     }
-    setlinestyle(SOLID_LINE, 0, 1);
 
-    // ---- ket qua duyet trung thu tu, thang cot voi tung nut
-    chu(40, yDuyet - 24, "Duyet trung thu tu (LNR) cho ma san tang dan:", MAU_CHU_PHU, 14);
+    // ---- duyet trung thu tu, thang cot voi tung nut
+    int yd = CUOI_VUNG - 42;
     for (int i = 0; i < soNut; i++) {
-        int rong = o > 70 ? 60 : o - 4;
-        hop(x[i] - rong / 2, yDuyet, x[i] + rong / 2, yDuyet + 28, trang, MAU_VIEN);
-        chuGiua(x[i], yDuyet + 4, nut[i].khoa, MAU_CHU, o > 45 ? 15 : 10, trang);
+        hopBo(px[i] - 34, yd, px[i] + 34, yd + 30, 15, TRANG, VIEN);
+        chuGiua(px[i], yd + 4, nut[i].khoa, CHU, 22);
+        if (nut[i].thuTu + 1 < soNut) muiTen(px[i] + 40, yd + 15, px[i] + o - 40, yd + 15, CHU_PHU, 1);
     }
+    chu(LE, yd - 28, "Duyệt trung thứ tự (LNR)", CHU_PHU, 20);
 }

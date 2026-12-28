@@ -1,4 +1,4 @@
-// giai_thuat.h - Cac giai thuat sap xep (chuong 11), tham lam va quy hoach dong (chuong 9). Phien B - Vu.
+// giai_thuat.h - Cac giai thuat sap xep (chuong 11), tham lam va quy hoach dong (chuong 9). Vu.
 //
 // Sap xep viet bang function template (chuong 3), T can co toan tu <.
 #ifndef GIAI_THUAT_H

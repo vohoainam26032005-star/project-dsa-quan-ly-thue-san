@@ -1,4 +1,4 @@
-// csv.h - Doc file CSV luu tu Excel. Phien B - Vu.
+// csv.h - Doc file CSV luu tu Excel. Vu.
 #ifndef CSV_H
 #define CSV_H
 

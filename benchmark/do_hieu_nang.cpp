@@ -1,7 +1,8 @@
-// do_hieu_nang.cpp - Do thoi gian chay that de so voi do phuc tap ly thuyet. Phien C - Nam (tuan 9).
+// do_hieu_nang.cpp - Do thoi gian chay that de so voi do phuc tap ly thuyet. Nam.
 //
-// Ghi ket qua ra benchmark/thoi_gian.csv (mo bang Excel de ve bieu do).
-// Moi phep do lap lai nhieu lan va lay gia tri NHO NHAT de bot nhieu do Windows chay viec khac.
+// Ghi ket qua ra benchmark/thoi_gian.csv (mo bang Excel de ve bieu do). Chay khoang 1 phut.
+// Chay ca bo do SO_VONG vong, moi phep do giu gia tri NHO NHAT: Windows chay viec khac hoac
+// may nong tu ha xung chi lam cham di, khong lam nhanh len.
 #include "../core/giai_thuat.h"
 #include "../ds/AVL.h"
 #include "../ds/DList.h"
@@ -24,12 +25,25 @@ static double msHienTai() {
 }
 static int soNgauNhien(int n) { return (int)(((unsigned)rand() * 32768u + rand()) % (unsigned)n); }
 
-static ofstream f;
 static volatile long long chongToiUu = 0;       // giu ket qua lai de trinh bien dich khong bo vong lap
 
+struct SoDo {
+    string bang, cach, donVi;
+    int n;
+    double giaTri;
+};
+static DynamicArray<SoDo> ketQua;
+
+// Them so do moi. Vong sau gap lai cung phep do thi chi giu so nho hon.
 static void ghi(const char* bang, int n, const char* cach, double giaTri, const char* donVi) {
-    printf("  %-14s n = %-7d %-26s %12.4f %s\n", bang, n, cach, giaTri, donVi);
-    f << bang << "," << n << "," << cach << "," << giaTri << "," << donVi << "\n";
+    for (int i = 0; i < ketQua.getLen(); i++)
+        if (ketQua[i].bang == bang && ketQua[i].n == n && ketQua[i].cach == cach) {
+            if (giaTri < ketQua[i].giaTri) ketQua[i].giaTri = giaTri;
+            return;
+        }
+    SoDo s;
+    s.bang = bang; s.cach = cach; s.donVi = donVi; s.n = n; s.giaTri = giaTri;
+    ketQua.addLast(s);
 }
 
 // ---------------------------------------------------------------- 1. Kiem tra trung lich
@@ -178,60 +192,74 @@ static void doSapXep(int n, bool daSapXep) {
 
 // ---------------------------------------------------------------- 5. Xoa phieu o giua: mang va DSLK doi
 static void doXoaGiua(int n) {
-    const int SO_LAN = 500;
+    const int SO_LAN = 100, SO_DOT = 5;         // 5 dot, moi dot xoa 100 phieu, lay dot nhanh nhat
     DynamicArray<PhieuDat> mang;
     DList<PhieuDat> ds;
     DynamicArray<DList<PhieuDat>::Node*> nut;
     PhieuDat p;
     p.maSan = "S01"; p.sdt = "0901234567";
     for (int i = 0; i < n; i++) { p.id = i; mang.addLast(p); nut.addLast(ds.addLast(p)); }
-    double t1 = msHienTai();
-    for (int i = 0; i < SO_LAN; i++) mang.removeItem(mang.getLen() / 2);
-    t1 = msHienTai() - t1;
-    double t2 = msHienTai();
-    for (int i = 0; i < SO_LAN; i++) ds.removeItem(nut[n / 2 - SO_LAN / 2 + i]);
-    t2 = msHienTai() - t2;
-    ghi("xoa_giua", n, "Mang dong O(n)", t1 * 1000 / SO_LAN, "us/lan");
-    ghi("xoa_giua", n, "DSLK doi O(1)", t2 * 1000 / SO_LAN, "us/lan");
+    double xoaMang = 1e18, xoaDS = 1e18;
+    int giua = n / 2 - SO_LAN * SO_DOT / 2;
+    for (int dot = 0; dot < SO_DOT; dot++) {
+        double t = msHienTai();
+        for (int i = 0; i < SO_LAN; i++) mang.removeItem(mang.getLen() / 2);
+        t = msHienTai() - t;
+        if (t < xoaMang) xoaMang = t;
+        t = msHienTai();
+        for (int i = 0; i < SO_LAN; i++) ds.removeItem(nut[giua++]);
+        t = msHienTai() - t;
+        if (t < xoaDS) xoaDS = t;
+    }
+    ghi("xoa_giua", n, "Mang dong O(n)", xoaMang * 1000 / SO_LAN, "us/lan");
+    ghi("xoa_giua", n, "DSLK doi O(1)", xoaDS * 1000 / SO_LAN, "us/lan");
 }
 
 // ---------------------------------------------------------------- 6. Ca chuong trinh voi lenh_lon.csv
 static void doChuongTrinh() {
     BoChayLenh bo;
-    if (!bo.napSan("data/san.csv") || !bo.napLenh("data/lenh_lon.csv")) {
+    if (!bo.napSan("data/san.csv") || !bo.napGia("data/bang_gia.csv") || !bo.napLenh("data/lenh_lon.csv")) {
         printf("  Khong co data/lenh_lon.csv, bo qua\n");
         return;
     }
-    int dem[4] = {0, 0, 0, 0}, n = 0;
-    double t = msHienTai();
-    while (bo.conLenh()) { dem[bo.chayLenhTiepTheo().ma]++; n++; }
-    t = msHienTai() - t;
-    ghi("chuong_trinh", n, "Chay het lenh_lon.csv", t, "ms");
-    printf("    thanh cong %d, vao hang cho %d, khong tim thay %d, loi %d\n", dem[0], dem[1], dem[2], dem[3]);
+    int dem[4], n = 0;
+    double nhoNhat = 1e18;
+    for (int lan = 0; lan < 5; lan++) {
+        bo.datLai();
+        dem[0] = dem[1] = dem[2] = dem[3] = n = 0;
+        double t = msHienTai();
+        while (bo.conLenh()) { dem[bo.chayLenhTiepTheo().ma]++; n++; }
+        t = msHienTai() - t;
+        if (t < nhoNhat) nhoNhat = t;
+    }
+    ghi("chuong_trinh", n, "Chay het lenh_lon.csv", nhoNhat, "ms");
+    printf("   lenh_lon.csv: thanh cong %d, vao hang cho %d, khong tim thay %d, loi %d\n", dem[0], dem[1], dem[2], dem[3]);
 }
 
 int main() {
-    f.open("benchmark/thoi_gian.csv");
+    ofstream f("benchmark/thoi_gian.csv");
     if (!f) { printf("Khong ghi duoc benchmark/thoi_gian.csv (dang mo trong Excel?)\n"); return 1; }
-    f << "Bang,N,CachLam,GiaTri,DonVi\n";
-    srand(2026);
+    const int SO_VONG = 5;
     int co[3] = {1000, 10000, 100000};
-    printf("1. Kiem tra trung lich\n");
-    for (int i = 0; i < 3; i++) doTrungLich(co[i]);
-    printf("2. Tim khach theo SDT\n");
-    for (int i = 0; i < 3; i++) doTimKhach(co[i]);
-    printf("3. BST va AVL, khoa chen tang dan\n");
     int coCay[5] = {1000, 2000, 5000, 10000, 20000};    // BST la O(n^2) nen khong do toi 100000
-    for (int i = 0; i < 5; i++) doCay(coCay[i]);
-    printf("4a. Sap xep du lieu ngau nhien\n");
-    for (int i = 0; i < 3; i++) doSapXep(co[i], false);
-    printf("4b. Sap xep du lieu da co thu tu (truong hop xau nhat cua quick sort)\n");
     int coSan[3] = {1000, 5000, 10000};
-    for (int i = 0; i < 3; i++) doSapXep(coSan[i], true);
-    printf("5. Xoa phieu o giua danh sach\n");
-    for (int i = 0; i < 3; i++) doXoaGiua(co[i]);
-    printf("6. Ca chuong trinh\n");
-    doChuongTrinh();
+    for (int vong = 1; vong <= SO_VONG; vong++) {
+        printf("Vong %d/%d\n", vong, SO_VONG);
+        srand(2026);                                    // vong nao cung do tren cung du lieu
+        for (int i = 0; i < 3; i++) doTrungLich(co[i]);
+        for (int i = 0; i < 3; i++) doTimKhach(co[i]);
+        for (int i = 0; i < 5; i++) doCay(coCay[i]);
+        for (int i = 0; i < 3; i++) doSapXep(co[i], false);
+        for (int i = 0; i < 3; i++) doSapXep(coSan[i], true);   // da co thu tu: xau nhat cua quick sort
+        for (int i = 0; i < 3; i++) doXoaGiua(co[i]);
+        doChuongTrinh();
+    }
+    f << "Bang,N,CachLam,GiaTri,DonVi\n";
+    for (int i = 0; i < ketQua.getLen(); i++) {
+        const SoDo& s = ketQua[i];
+        printf("  %-14s n = %-7d %-26s %12.4f %s\n", s.bang.c_str(), s.n, s.cach.c_str(), s.giaTri, s.donVi.c_str());
+        f << s.bang << "," << s.n << "," << s.cach << "," << s.giaTri << "," << s.donVi << "\n";
+    }
     printf("Da ghi benchmark/thoi_gian.csv\n");
     return 0;
 }

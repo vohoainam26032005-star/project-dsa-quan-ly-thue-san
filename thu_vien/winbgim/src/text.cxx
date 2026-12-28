@@ -67,7 +67,7 @@ static char* font_name[] =
     "Script",           // TriplexScriptFont
     "Courier New",      // ComplexFont
     "Times New Roman",  // EuropeanFont
-    "Courier New Bold", // BoldFont
+    "Times New Roman",  // BoldFont  [sua] ban goc "Courier New Bold" khong co tren Windows
 };
 
 static struct { int width; int height; } font_metrics[][11] = {
@@ -128,6 +128,40 @@ static void set_align(WindowData* pWndData)
 // This function updates the current hdc with the user defined font
 // POSTCONDITION: text written to the current hdc will be in the new font
 //
+// [sua] Ban goc goi CreateFont moi lan doi co chu ma khong giai phong, chay lau se het tai nguyen GDI.
+// O day giu lai cac font da tao de dung lai.
+struct FontDaTao { int font, dir, cao, rong; HFONT h; };
+static FontDaTao kho_font[128];
+static int so_font = 0;
+
+static HFONT lay_font(int font, int dir, int cao, int rong)
+{
+    for (int i = 0; i < so_font; i++)
+	if (kho_font[i].font == font && kho_font[i].dir == dir &&
+	    kho_font[i].cao == cao && kho_font[i].rong == rong)
+	    return kho_font[i].h;
+    HFONT h = CreateFont(cao, rong, dir * 900, (dir & 1) * 900, font_weight[font],
+	FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+	5 /* CLEARTYPE_QUALITY: vien chu min */, font_family[font], font_name[font]);
+    if (so_font < 128)
+    {
+	FontDaTao f = {font, dir, cao, rong, h};
+	kho_font[so_font++] = f;
+    }
+    return h;
+}
+
+// [sua] Chuoi truyen vao la UTF-8 -> doi sang Unicode de ve duoc tieng Viet co dau.
+static std::wstring sang_unicode(const char* s)
+{
+    int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
+    if (n <= 1) return std::wstring( );
+    std::wstring w(n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s, -1, &w[0], n);
+    w.resize(n - 1);
+    return w;
+}
+
 static void set_font(WindowData* pWndData)
 {
     int mindex;
@@ -154,22 +188,9 @@ static void set_font(WindowData* pWndData)
     }
 
     // with the scaling decided, make a font.
-    hFont = CreateFont(
-	int(font_metrics[pWndData->textInfo.font][mindex].height * yscale), 
-	int(font_metrics[pWndData->textInfo.font][mindex].width  * xscale),
-	pWndData->textInfo.direction * 900,
-	(pWndData->textInfo.direction & 1) * 900,
-	font_weight[pWndData->textInfo.font],
-	FALSE,
-	FALSE,
-	FALSE,
-	DEFAULT_CHARSET,
-	OUT_DEFAULT_PRECIS,
-	CLIP_DEFAULT_PRECIS,
-	DEFAULT_QUALITY,
-	font_family[pWndData->textInfo.font],
-	font_name[pWndData->textInfo.font]
-	);
+    hFont = lay_font(pWndData->textInfo.font, pWndData->textInfo.direction,
+	int(font_metrics[pWndData->textInfo.font][mindex].height * yscale + 0.5),
+	int(font_metrics[pWndData->textInfo.font][mindex].width  * xscale));
 
     // assign the fonts to each of the hdcs
     for ( int i = 0; i < MAX_PAGES; i++ )
@@ -219,7 +240,9 @@ void outtext(char *textstring)
 	set_align(pWndData);
     }
 
-    TextOut(hDC, 0, 0, (LPCTSTR)textstring, strlen(textstring));
+    std::wstring w = sang_unicode(textstring);
+    SetBkMode(hDC, TRANSPARENT);            // [sua] chu khong co o nen, giong Borland goc
+    TextOutW(hDC, 0, 0, w.c_str( ), w.length( ));
     BGI__ReleaseWinbgiDC( );
     RefreshWindow( NULL );
     // Todo: Change to refresh only the needed part.
@@ -243,7 +266,9 @@ void outtextxy(int x, int y, char *textstring)
 	set_align(pWndData);
     }
 
-    TextOut(hDC, x, y, (LPCTSTR)textstring, strlen(textstring));
+    std::wstring w = sang_unicode(textstring);
+    SetBkMode(hDC, TRANSPARENT);            // [sua] chu khong co o nen, giong Borland goc
+    TextOutW(hDC, x, y, w.c_str( ), w.length( ));
     BGI__ReleaseWinbgiDC( );
 
     RefreshWindow( NULL );
@@ -314,7 +339,8 @@ int textheight(char *textstring)
     HDC hDC = BGI__GetWinbgiDC( );
     SIZE tb;
 
-    GetTextExtentPoint32(hDC, (LPCTSTR) textstring, strlen(textstring), &tb);
+    std::wstring w = sang_unicode(textstring);
+    GetTextExtentPoint32W(hDC, w.c_str( ), w.length( ), &tb);
     BGI__ReleaseWinbgiDC( );
 
     return tb.cy;
@@ -329,7 +355,8 @@ int textwidth(char *textstring)
     HDC hDC = BGI__GetWinbgiDC( );
     SIZE tb;
 
-    GetTextExtentPoint32(hDC, (LPCTSTR) textstring, strlen(textstring), &tb);
+    std::wstring w = sang_unicode(textstring);
+    GetTextExtentPoint32W(hDC, w.c_str( ), w.length( ), &tb);
     BGI__ReleaseWinbgiDC( );
 
     return tb.cx;

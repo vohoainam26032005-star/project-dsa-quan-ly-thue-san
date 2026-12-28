@@ -1,5 +1,6 @@
 // test_core.cpp - Unit test cac giai thuat trong core/ (sap xep, tham lam, quy hoach dong, doc CSV).
 #include "kiem_tra.h"
+#include "../core/bang_gia.h"
 #include "../core/csv.h"
 #include "../core/giai_thuat.h"
 #include <cstdlib>
@@ -120,8 +121,32 @@ static void testCSV() {
     std::remove("tests/tam.csv");
 }
 
+static bool napThu(BangGia& g, const char* noiDung) {
+    { std::ofstream f("tests/tam_gia.csv"); f << "Tu,Den,GiaThuong,GiaHSSV\n" << noiDung; }
+    bool ok = g.nap("tests/tam_gia.csv");
+    std::remove("tests/tam_gia.csv");
+    return ok;
+}
+
+static void testBangGia() {
+    BangGia g;
+    KT(g.nap("data/bang_gia.csv") && g.gioMo() == 5 * 60 && g.gioDong() == 23 * 60);
+    KT(g.tinhTien(docGio("07:00"), docGio("08:30"), false) == 120000);      // 1,5 gio x 80000
+    KT(g.tinhTien(docGio("07:00"), docGio("08:30"), true) == 90000);        // 1,5 gio x 60000
+    KT(g.tinhTien(docGio("15:00"), docGio("16:00"), false) == 80000);       // ket thuc dung 16:00
+    KT(g.tinhTien(docGio("16:00"), docGio("17:00"), false) == 120000);      // bat dau dung 16:00
+    KT(g.tinhTien(docGio("15:00"), docGio("17:00"), false) == 200000);      // vat qua 16:00
+    KT(g.tinhTien(docGio("15:00"), docGio("17:00"), true) == 160000);
+    KT(g.tinhTien(docGio("05:00"), docGio("23:00"), false) == 11 * 80000 + 7 * 120000);
+    KT(!g.nap("data/khong_co.csv"));
+    KT(napThu(g, "05:00,23:00,80000,60000\n"));                             // mot khung gio cung duoc
+    KT(!napThu(g, "05:00,16:00,80000,60000\n17:00,23:00,120000,100000\n")); // ho tu 16 den 17 gio
+    KT(!napThu(g, "05:00,16:00,abc,60000\n"));                              // gia khong phai so
+    KT(!napThu(g, ""));
+}
+
 int main() {
     std::srand(7);
-    testSapXep(); testGoiY(); testCSV();
-    return tongKet("core/ - sap xep, tham lam, quy hoach dong, CSV");
+    testSapXep(); testGoiY(); testCSV(); testBangGia();
+    return tongKet("core/ - sap xep, tham lam, quy hoach dong, CSV, bang gia");
 }

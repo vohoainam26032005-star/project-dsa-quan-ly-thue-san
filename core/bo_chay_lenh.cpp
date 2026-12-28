@@ -1,5 +1,5 @@
 // bo_chay_lenh.cpp - Bo chay lenh: moi dong trong lenh.csv la mot thao tac tren cac cau truc du lieu.
-// Phien B - Vu. Dung cac kieu du lieu trong ds/, khong dung STL container.
+// Vu. Dung cac kieu du lieu trong ds/, khong dung STL container.
 //
 //   San             AVL<SanLich>              tim san theo ma O(log s)
 //   Lich tung san   DynamicArray<OLich>       sap xep theo (ngay, gio bat dau), kiem tra trung O(log k)
@@ -16,6 +16,7 @@
 #include "../ds/MinHeap.h"
 #include "../ds/Queue.h"
 #include "../ds/Stack.h"
+#include "bang_gia.h"
 #include "csv.h"
 #include "giai_thuat.h"
 
@@ -79,12 +80,11 @@ static string chuoiSo(double x) {
     return buf;
 }
 
-static string moTaGio(const PhieuDat& p) {
-    return p.maSan + " " + inNgay(p.ngay) + " " + inGio(p.batDau) + "-" + inGio(p.ketThuc);
-}
-
-static double tinhTien(const San& s, const PhieuDat& p) {
-    return (double)s.giaGio * (p.ketThuc - p.batDau) / 60;
+// 1050000 -> "1.050.000đ"
+static string chuoiTien(double x) {
+    string s = chuoiSo(x);
+    for (int i = (int)s.length() - 3; i > 0; i -= 3) s.insert(i, ".");
+    return s + "đ";
 }
 
 // ================================================================ Du lieu cua bo chay lenh
@@ -92,6 +92,7 @@ static double tinhTien(const San& s, const PhieuDat& p) {
 struct BoChayLenh::DuLieu {
     AVL<SanLich> caySan;
     BST<San> cayBST;                    // chen cung thu tu voi caySan, chi de ve so sanh
+    BangGia bangGia;
     HashTable<Khach>* bangKhach;
     DList<PhieuDat> dsPhieu;            // luon theo thu tu id tang dan
     Queue<PhieuDat> hangCho;            // luon theo thu tu id tang dan (id cap theo thu tu den)
@@ -105,12 +106,11 @@ struct BoChayLenh::DuLieu {
     // Phuc vu ve va to mau
     Lenh lenhCuoi;
     KetQuaLenh ketQua;
-    int ngayGanNhat;
+    int ngayGanNhat, gioGanNhat;
     bool coVuaBo;
     PhieuDat vuaBo;
     DynamicArray<string> sanTrong;
     LoaiLenh loaiGiaiThuat;
-    string lenhGiaiThuat;
     DynamicArray<MucVe> heapVe, mucVe;
     DynamicArray<UngVienVe> ungVienVe;
     int soLuotChon;
@@ -134,10 +134,10 @@ struct BoChayLenh::DuLieu {
         lenhCuoi = Lenh();
         ketQua = KetQuaLenh();
         ngayGanNhat = 0;
+        gioGanNhat = -1;
         coVuaBo = false;
         sanTrong.clear();
         loaiGiaiThuat = LENH_KHONG_RO;
-        lenhGiaiThuat = "";
         heapVe.clear(); mucVe.clear(); ungVienVe.clear();
         soLuotChon = 0;
         tienChon = 0;
@@ -192,11 +192,13 @@ struct BoChayLenh::DuLieu {
     // ------------------------------------------------------------ DAT
     KetQuaLenh dat(const Lenh& l) {
         SanLich* s = timSan(l.maSan);
-        if (s == NULL) throw string("khong co san '" + l.maSan + "'");
-        if (l.ngay < 0) throw string("ngay sai");
-        if (l.batDau < 0 || l.ketThuc < 0) throw string("gio sai");
-        if (l.ketThuc <= l.batDau) throw string("gio ket thuc phai sau gio bat dau");
-        if (l.sdt == "") throw string("thieu so dien thoai");
+        if (s == NULL) throw string("không có sân '" + l.maSan + "'");
+        if (l.ngay < 0) throw string("ngày sai");
+        if (l.batDau < 0 || l.ketThuc < 0) throw string("giờ sai");
+        if (l.ketThuc <= l.batDau) throw string("giờ kết thúc phải sau giờ bắt đầu");
+        if (l.batDau < bangGia.gioMo() || l.ketThuc > bangGia.gioDong())
+            throw string("ngoài giờ mở cửa " + inGio(bangGia.gioMo()) + " - " + inGio(bangGia.gioDong()));
+        if (l.sdt == "") throw string("thiếu số điện thoại");
 
         PhieuDat p;
         p.id = idKe++;
@@ -206,6 +208,9 @@ struct BoChayLenh::DuLieu {
         Khach k;
         k.sdt = l.sdt;
         bool khachMoi = bangKhach->insertItem(k);       // da co thi khong lam gi
+        // Tra bang bam de biet khach co phai HSSV khong roi moi tinh tien. O(1) trung binh
+        bool hssv = bangKhach->searchItem(l.sdt)->hssv;
+        p.tien = bangGia.tinhTien(p.batDau, p.ketThuc, hssv);
 
         BanGhi b;
         b.loai = LENH_DAT;
@@ -216,31 +221,30 @@ struct BoChayLenh::DuLieu {
             hangCho.enqueue(p);
             b.vaoCho = true;
             kq.ma = KQ_VAO_HANG_CHO;
-            kq.thongBao = "Trung lich -> phieu #" + chuoiSo(p.id) + " vao hang cho (vi tri " +
-                          chuoiSo(hangCho.getLen()) + ")";
+            kq.thongBao = "Trùng giờ, phiếu #" + chuoiSo(p.id) + " vào hàng chờ, vị trí " + chuoiSo(hangCho.getLen());
         }
         else {
             xepPhieu(*s, p);
             kq.ma = KQ_THANH_CONG;
-            kq.thongBao = "Dat thanh cong phieu #" + chuoiSo(p.id);
+            kq.thongBao = "Đã đặt phiếu #" + chuoiSo(p.id) + ", " + chuoiTien(p.tien) + (hssv ? " (giá HSSV)" : "");
         }
         hoanTac.push(b);
-        if (khachMoi) kq.thongBao += ", khach moi";
+        if (khachMoi) kq.thongBao += ", khách mới";
         if (bangKhach->soBucket() != bucketCu)
-            kq.thongBao += " -> REHASH " + chuoiSo(bucketCu) + " thanh " + chuoiSo(bangKhach->soBucket()) + " bucket";
+            kq.thongBao += ", rehash " + chuoiSo(bucketCu) + " → " + chuoiSo(bangKhach->soBucket()) + " bucket";
         return kq;
     }
 
     // ------------------------------------------------------------ HUY
     KetQuaLenh huy(const Lenh& l) {
         SanLich* s = timSan(l.maSan);
-        if (s == NULL) throw string("khong co san '" + l.maSan + "'");
-        if (l.ngay < 0 || l.batDau < 0) throw string("ngay hoac gio sai");
+        if (s == NULL) throw string("không có sân '" + l.maSan + "'");
+        if (l.ngay < 0 || l.batDau < 0) throw string("ngày hoặc giờ sai");
         KetQuaLenh kq;
         int i = viTriPhieu(*s, l.ngay, l.batDau);
         if (i < 0) {
             kq.ma = KQ_KHONG_TIM_THAY;
-            kq.thongBao = "Khong co phieu nao o " + l.maSan + " " + inNgay(l.ngay) + " luc " + inGio(l.batDau);
+            kq.thongBao = "Không có phiếu nào ở " + l.maSan + " ngày " + inNgay(l.ngay) + " lúc " + inGio(l.batDau);
             return kq;
         }
         BanGhi b;
@@ -262,10 +266,10 @@ struct BoChayLenh::DuLieu {
         }
         hoanTac.push(b);
         kq.ma = KQ_THANH_CONG;
-        kq.thongBao = "Da huy phieu #" + chuoiSo(b.phieu.id);
+        kq.thongBao = "Đã hủy phiếu #" + chuoiSo(b.phieu.id);
         if (!b.tuCho.isEmpty()) {
             kq.idPhieu = b.tuCho[0].id;
-            kq.thongBao += ", xep tu hang cho vao:";
+            kq.thongBao += ", xếp từ hàng chờ vào:";
             for (int j = 0; j < b.tuCho.getLen(); j++) kq.thongBao += " #" + chuoiSo(b.tuCho[j].id);
         }
         return kq;
@@ -277,7 +281,7 @@ struct BoChayLenh::DuLieu {
         KetQuaLenh kq;
         if (hoanTac.isEmpty()) {
             kq.ma = KQ_KHONG_TIM_THAY;
-            kq.thongBao = "Stack rong, khong con gi de hoan tac";
+            kq.thongBao = "Stack rỗng, không còn gì để hoàn tác";
             return kq;
         }
         BanGhi b = hoanTac.pop();
@@ -285,17 +289,18 @@ struct BoChayLenh::DuLieu {
         kq.ma = KQ_THANH_CONG;
         kq.idPhieu = b.phieu.id;
         ngayGanNhat = b.phieu.ngay;
+        gioGanNhat = b.phieu.batDau;
         if (b.loai == LENH_DAT && b.vaoCho) {
             // phieu do dang o cuoi hang cho: quay n-1 phan tu roi bo phan tu con lai
             int n = hangCho.getLen();
             for (int j = 0; j < n - 1; j++) hangCho.enqueue(hangCho.dequeue());
             hangCho.dequeue();
-            kq.thongBao = "Hoan tac DAT: bo phieu #" + chuoiSo(b.phieu.id) + " khoi hang cho";
+            kq.thongBao = "Hoàn tác đặt sân: bỏ phiếu #" + chuoiSo(b.phieu.id) + " khỏi hàng chờ";
         }
         else if (b.loai == LENH_DAT) {
             goPhieu(*s, viTriPhieu(*s, b.phieu.ngay, b.phieu.batDau));
             ghiVuaBo(b.phieu);
-            kq.thongBao = "Hoan tac DAT: bo phieu #" + chuoiSo(b.phieu.id);
+            kq.thongBao = "Hoàn tác đặt sân: bỏ phiếu #" + chuoiSo(b.phieu.id);
         }
         else {
             for (int j = 0; j < b.tuCho.getLen(); j++) {
@@ -305,9 +310,9 @@ struct BoChayLenh::DuLieu {
             }
             traVeHangCho(b.tuCho);
             xepPhieu(*s, b.phieu);
-            kq.thongBao = "Hoan tac HUY: khoi phuc phieu #" + chuoiSo(b.phieu.id);
+            kq.thongBao = "Hoàn tác hủy sân: khôi phục phiếu #" + chuoiSo(b.phieu.id);
             if (!b.tuCho.isEmpty())
-                kq.thongBao += ", tra " + chuoiSo(b.tuCho.getLen()) + " phieu ve hang cho";
+                kq.thongBao += ", trả " + chuoiSo(b.tuCho.getLen()) + " phiếu về hàng chờ";
         }
         return kq;
     }
@@ -324,24 +329,24 @@ struct BoChayLenh::DuLieu {
 
     // ------------------------------------------------------------ TIM khach theo SDT
     KetQuaLenh tim(const Lenh& l) {
-        if (l.sdt == "") throw string("thieu so dien thoai");
+        if (l.sdt == "") throw string("thiếu số điện thoại");
         KetQuaLenh kq;
         Khach* k = bangKhach->searchItem(l.sdt);
         if (k == NULL) {
             kq.ma = KQ_KHONG_TIM_THAY;
-            kq.thongBao = "Khong co khach " + l.sdt + " trong bang bam";
+            kq.thongBao = "Không có khách " + l.sdt + " trong bảng băm";
             return kq;
         }
         kq.ma = KQ_THANH_CONG;
-        kq.thongBao = "Tim thay " + l.sdt + (k->ten == "" ? "" : " - " + k->ten) + " o bucket " +
-                      chuoiSo(bangKhach->hashFunction(l.sdt)) + ", " + chuoiSo(k->soLuot) + " phieu dang hieu luc";
+        kq.thongBao = "Tìm thấy " + (k->ten == "" ? l.sdt : k->ten) + " ở bucket " +
+                      chuoiSo(bangKhach->hashFunction(l.sdt)) + ", đang có " + chuoiSo(k->soLuot) + " phiếu";
         return kq;
     }
 
     // ------------------------------------------------------------ TIM_TRONG: duyet inorder cay san
     KetQuaLenh timTrong(const Lenh& l) {
-        if (l.ngay < 0) throw string("ngay sai");
-        if (l.batDau < 0 || l.ketThuc <= l.batDau) throw string("gio sai");
+        if (l.ngay < 0) throw string("ngày sai");
+        if (l.batDau < 0 || l.ketThuc <= l.batDau) throw string("giờ sai");
         DynamicArray<SanLich*> ds;
         caySan.inorder(ds);
         for (int i = 0; i < ds.getLen(); i++) {
@@ -351,7 +356,7 @@ struct BoChayLenh::DuLieu {
         }
         KetQuaLenh kq;
         kq.ma = sanTrong.isEmpty() ? KQ_KHONG_TIM_THAY : KQ_THANH_CONG;
-        kq.thongBao = sanTrong.isEmpty() ? "Khong con san trong" : chuoiSo(sanTrong.getLen()) + " san trong:";
+        kq.thongBao = sanTrong.isEmpty() ? "Không còn sân trống" : chuoiSo(sanTrong.getLen()) + " sân trống:";
         for (int i = 0; i < sanTrong.getLen() && i < 12; i++) kq.thongBao += " " + sanTrong[i];
         if (sanTrong.getLen() > 12) kq.thongBao += " ...";
         return kq;
@@ -359,7 +364,7 @@ struct BoChayLenh::DuLieu {
 
     // ------------------------------------------------------------ TOPK: k khach nhieu luot nhat
     KetQuaLenh topK(const Lenh& l) {
-        if (l.k <= 0) throw string("K phai lon hon 0");
+        if (l.k <= 0) throw string("K phải lớn hơn 0");
         MinHeap<KhachTop> heap;
         for (int i = 0; i < bangKhach->soBucket(); i++)
             for (DList<Khach>::Node* p = bangKhach->getBucket(i).getHead(); p != NULL; p = p->next) {
@@ -373,17 +378,17 @@ struct BoChayLenh::DuLieu {
                 }
             }
         batDauGiaiThuat(l);
-        for (int i = 0; i < heap.getLen(); i++) themMuc(heapVe, heap[i].sdt, heap[i].soLuot);
+        for (int i = 0; i < heap.getLen(); i++) themMuc(heapVe, heap[i].sdt, heap[i].ten, heap[i].soLuot);
         // lay tung phan tu nho nhat ra nen thu duoc thu tu tang dan -> chen vao dau de dao lai
         DynamicArray<KhachTop> kqTop;
         while (!heap.isEmpty()) kqTop.addFirst(heap.removeMin());
         KetQuaLenh kq;
         kq.ma = kqTop.isEmpty() ? KQ_KHONG_TIM_THAY : KQ_THANH_CONG;
-        kq.thongBao = kqTop.isEmpty() ? "Chua co phieu nao" : "Top " + chuoiSo(l.k) + ":";
+        kq.thongBao = kqTop.isEmpty() ? "Chưa có phiếu nào" : "Top " + chuoiSo(l.k) + ":";
         for (int i = 0; i < kqTop.getLen(); i++) {
             const KhachTop& x = kqTop[i];
-            themMuc(mucVe, x.sdt + (x.ten == "" ? "" : " " + x.ten), x.soLuot);
-            if (i < 5) kq.thongBao += (i > 0 ? ", " : " ") + x.sdt + " (" + chuoiSo(x.soLuot) + " luot)";
+            themMuc(mucVe, x.sdt, x.ten, x.soLuot);
+            if (i < 5) kq.thongBao += (i > 0 ? ", " : " ") + (x.ten == "" ? x.sdt : x.ten) + " (" + chuoiSo(x.soLuot) + ")";
         }
         return kq;
     }
@@ -402,7 +407,7 @@ struct BoChayLenh::DuLieu {
             for (int j = 0; j < d.soPhieu; j++) {
                 const PhieuDat& p = ds[i]->lich[j].nut->data;
                 d.soPhut += p.ketThuc - p.batDau;
-                d.tien += tinhTien(*ds[i], p);
+                d.tien += p.tien;
             }
             tong += d.tien;
             bc.addLast(d);
@@ -410,19 +415,19 @@ struct BoChayLenh::DuLieu {
         quickSort(bc.getArray(), 0, bc.getLen() - 1);
 
         batDauGiaiThuat(l);
-        for (int i = 0; i < bc.getLen(); i++) themMuc(mucVe, bc[i].ma, bc[i].tien);
+        for (int i = 0; i < bc.getLen(); i++) themMuc(mucVe, bc[i].ma, bc[i].ten, bc[i].tien);
         KetQuaLenh kq;
         kq.ma = KQ_THANH_CONG;
-        kq.thongBao = "Tong doanh thu " + chuoiSo(tong) + " d";
-        if (!bc.isEmpty() && tong > 0) kq.thongBao += ", cao nhat " + bc[0].ma + " (" + chuoiSo(bc[0].tien) + " d)";
-        kq.thongBao += ghiBaoCao(bc, tong) ? ", da ghi bao_cao.csv" : ", KHONG ghi duoc bao_cao.csv (dang mo trong Excel?)";
+        kq.thongBao = "Tổng doanh thu " + chuoiTien(tong);
+        if (!bc.isEmpty() && tong > 0) kq.thongBao += ", cao nhất " + bc[0].ma + " (" + chuoiTien(bc[0].tien) + ")";
+        kq.thongBao += ghiBaoCao(bc, tong) ? ", đã ghi bao_cao.csv" : ", KHÔNG ghi được bao_cao.csv (đang mở trong Excel?)";
         return kq;
     }
 
     static bool ghiBaoCao(const DynamicArray<DongBaoCao>& bc, double tong) {
         ofstream f("bao_cao.csv");
         if (!f) return false;
-        f << "MaSan,TenSan,SoPhieu,SoGio,DoanhThu\n";
+        f << "\xEF\xBB\xBF" "MaSan,TenSan,SoPhieu,SoGio,DoanhThu\n";      // BOM de Excel doc dung tieng Viet
         for (int i = 0; i < bc.getLen(); i++)
             f << bc[i].ma << "," << bc[i].ten << "," << bc[i].soPhieu << "," << bc[i].soPhut / 60.0 << ","
               << chuoiSo(bc[i].tien) << "\n";
@@ -435,19 +440,19 @@ struct BoChayLenh::DuLieu {
     // Ung vien: cac phieu da dat va cac phieu dang cho cua san do trong ngay do.
     KetQuaLenh goiY(const Lenh& l) {
         SanLich* s = timSan(l.maSan);
-        if (s == NULL) throw string("khong co san '" + l.maSan + "'");
-        if (l.ngay < 0) throw string("ngay sai");
+        if (s == NULL) throw string("không có sân '" + l.maSan + "'");
+        if (l.ngay < 0) throw string("ngày sai");
         DynamicArray<UngVien> uv;
         DynamicArray<PhieuDat> phieu;           // phieu[i] ung voi id, de ve lai sau khi sap xep
         int soDaDat = 0;
         for (int i = s->lich.viTriChen(OLich(l.ngay, 0)); i < s->lich.getLen() && s->lich[i].ngay == l.ngay; i++) {
-            themUngVien(uv, phieu, *s, s->lich[i].nut->data);
+            themUngVien(uv, phieu, s->lich[i].nut->data);
             soDaDat++;
         }
         int n = hangCho.getLen();
         for (int j = 0; j < n; j++) {           // quay mot vong hang cho de xem het
             PhieuDat p = hangCho.dequeue();
-            if (p.maSan == l.maSan && p.ngay == l.ngay) themUngVien(uv, phieu, *s, p);
+            if (p.maSan == l.maSan && p.ngay == l.ngay) themUngVien(uv, phieu, p);
             hangCho.enqueue(p);
         }
 
@@ -456,7 +461,7 @@ struct BoChayLenh::DuLieu {
         n = uv.getLen();
         if (n == 0) {
             kq.ma = KQ_KHONG_TIM_THAY;
-            kq.thongBao = "Khong co phieu nao cua " + l.maSan + " ngay " + inNgay(l.ngay);
+            kq.thongBao = "Không có phiếu nào của " + l.maSan + " ngày " + inNgay(l.ngay);
             return kq;
         }
         mergeSort(uv.getArray(), 0, n - 1);     // theo gio ket thuc
@@ -480,19 +485,19 @@ struct BoChayLenh::DuLieu {
         delete[] opt;
         delete[] p;
         kq.ma = KQ_THANH_CONG;
-        kq.thongBao = string(l.loai == LENH_GOI_Y_LUOT ? "Tham lam" : "Quy hoach dong") + ": chon " +
-                      chuoiSo(soLuotChon) + "/" + chuoiSo(n) + " phieu, " + chuoiSo(tienChon) + " d:";
+        kq.thongBao = string(l.loai == LENH_GOI_Y_LUOT ? "Tham lam" : "Quy hoạch động") + ": chọn " +
+                      chuoiSo(soLuotChon) + "/" + chuoiSo(n) + " phiếu, được " + chuoiTien(tienChon) + ":";
         for (int i = 0; i < n && i < VE_MAX_UNG_VIEN; i++)
             if (ungVienVe[i].chon) kq.thongBao += " #" + chuoiSo(ungVienVe[i].phieu.id);
         return kq;
     }
 
-    static void themUngVien(DynamicArray<UngVien>& uv, DynamicArray<PhieuDat>& phieu, const San& s, const PhieuDat& p) {
+    static void themUngVien(DynamicArray<UngVien>& uv, DynamicArray<PhieuDat>& phieu, const PhieuDat& p) {
         UngVien u;
         u.id = phieu.getLen();
         u.batDau = p.batDau;
         u.ketThuc = p.ketThuc;
-        u.tien = tinhTien(s, p);
+        u.tien = p.tien;
         uv.addLast(u);
         phieu.addLast(p);
     }
@@ -500,13 +505,13 @@ struct BoChayLenh::DuLieu {
     // ------------------------------------------------------------ luu ket qua giai thuat cho man hinh 5
     void batDauGiaiThuat(const Lenh& l) {
         loaiGiaiThuat = l.loai;
-        lenhGiaiThuat = l.goc;
         heapVe.clear(); mucVe.clear(); ungVienVe.clear();
         soLuotChon = 0;
         tienChon = 0;
     }
-    static void themMuc(DynamicArray<MucVe>& ds, const string& ten, double giaTri) {
+    static void themMuc(DynamicArray<MucVe>& ds, const string& ma, const string& ten, double giaTri) {
         MucVe m;
+        m.ma = ma;
         m.ten = ten;
         m.giaTri = giaTri;
         ds.addLast(m);
@@ -523,7 +528,7 @@ struct BoChayLenh::DuLieu {
             case LENH_THONG_KE:   return thongKe(l);
             case LENH_GOI_Y_LUOT:
             case LENH_GOI_Y_TIEN: return goiY(l);
-            default: throw string("khong hieu lenh");
+            default: throw string("không hiểu lệnh này");
         }
     }
 };
@@ -536,15 +541,14 @@ BoChayLenh::~BoChayLenh() { delete d; }
 bool BoChayLenh::napSan(const char* tenFile) {
     ifstream f(tenFile);
     if (!f) return false;
-    string dong, cot[3];
+    string dong, cot[2];
     int soDong = 0;
     docDong(f, dong, soDong);                   // bo dong tieu de
     while (docDong(f, dong, soDong)) {
-        tachCot(dong, cot, 3);
+        tachCot(dong, cot, 2);
         SanLich s;
         s.ma = cot[0];
         s.ten = cot[1];
-        s.giaGio = atoi(cot[2].c_str());
         if (s.ma == "") continue;
         d->caySan.insert(s);                    // trung ma thi giu san dau tien
         d->cayBST.insert(s);
@@ -552,17 +556,20 @@ bool BoChayLenh::napSan(const char* tenFile) {
     return true;
 }
 
+bool BoChayLenh::napGia(const char* tenFile) { return d->bangGia.nap(tenFile); }
+
 bool BoChayLenh::napKhach(const char* tenFile) {
     ifstream f(tenFile);
     if (!f) return false;
-    string dong, cot[2];
+    string dong, cot[3];
     int soDong = 0;
     docDong(f, dong, soDong);
     while (docDong(f, dong, soDong)) {
-        tachCot(dong, cot, 2);
+        tachCot(dong, cot, 3);
         Khach k;
         k.sdt = cot[0];
         k.ten = cot[1];
+        k.hssv = cot[2] == "1";
         if (k.sdt == "") continue;
         d->khachBanDau.addLast(k);
         d->bangKhach->insertItem(k);
@@ -601,18 +608,19 @@ void BoChayLenh::datLai() { d->xoaTrangThai(); }
 
 KetQuaLenh BoChayLenh::chayLenhTiepTheo() {
     KetQuaLenh kq;
-    if (!conLenh()) { kq.thongBao = "Het lenh trong file CSV"; return kq; }
+    if (!conLenh()) { kq.thongBao = "Hết lệnh trong file CSV"; return kq; }
     const Lenh& l = d->dsLenh[d->viTri++];
     d->lenhCuoi = l;
     d->coVuaBo = false;
     d->sanTrong.clear();
     if (l.ngay > 0) d->ngayGanNhat = l.ngay;
+    if (l.batDau >= 0) d->gioGanNhat = l.batDau;
     try {
         kq = d->chay(l);
     }
     catch (string loi) {                        // dong CSV sai: bao loi, khong thay doi du lieu
         kq.ma = KQ_LOI;
-        kq.thongBao = "Dong " + chuoiSo(l.dong) + ": " + loi;
+        kq.thongBao = "Dòng " + chuoiSo(l.dong) + ": " + loi;
     }
     d->ketQua = kq;
     return kq;
@@ -620,6 +628,8 @@ KetQuaLenh BoChayLenh::chayLenhTiepTheo() {
 
 void BoChayLenh::layTrangThaiVe(TrangThaiVe& tt) const {
     // Man hinh 1
+    tt.soKhung = 0;
+    for (int i = 0; i < d->bangGia.getLen() && i < VE_MAX_KHUNG; i++) tt.khung[tt.soKhung++] = d->bangGia[i];
     DynamicArray<SanLich*> ds;
     d->caySan.inorder(ds);
     tt.soSan = 0;
@@ -645,14 +655,14 @@ void BoChayLenh::layTrangThaiVe(TrangThaiVe& tt) const {
     BanGhi b[VE_MAX_STACK];
     int n = d->hoanTac.veLen(b, VE_MAX_STACK);
     for (int i = 0; i < n; i++) {
-        tt.hoanTac[i].moTa = string(tenLenh(b[i].loai)) + " #" + chuoiSo(b[i].phieu.id) + " " + moTaGio(b[i].phieu);
-        if (b[i].vaoCho) tt.hoanTac[i].moTa += " (vao hang cho)";
-        if (!b[i].tuCho.isEmpty()) tt.hoanTac[i].moTa += " (+" + chuoiSo(b[i].tuCho.getLen()) + " tu hang cho)";
+        tt.hoanTac[i].loai = b[i].loai;
+        tt.hoanTac[i].phieu = b[i].phieu;
+        tt.hoanTac[i].vaoCho = b[i].vaoCho;
+        tt.hoanTac[i].soTuCho = b[i].tuCho.getLen();
     }
 
     // Man hinh 5
     tt.loaiGiaiThuat = d->loaiGiaiThuat;
-    tt.lenhGiaiThuat = d->lenhGiaiThuat;
     tt.soHeap = 0;
     for (int i = 0; i < d->heapVe.getLen() && i < VE_MAX_MUC; i++) tt.heap[tt.soHeap++] = d->heapVe[i];
     tt.soMuc = 0;
@@ -679,4 +689,6 @@ void BoChayLenh::layTrangThaiVe(TrangThaiVe& tt) const {
     tt.lenhVuaChay = d->lenhCuoi.goc;
     tt.ketQua = d->ketQua;
     tt.ngayGanNhat = d->ngayGanNhat;
+    if (tt.ngayGanNhat == 0 && !d->dsLenh.isEmpty()) tt.ngayGanNhat = d->dsLenh[0].ngay;   // chua chay lenh nao
+    tt.gioGanNhat = d->gioGanNhat;
 }

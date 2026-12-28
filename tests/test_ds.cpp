@@ -1,4 +1,4 @@
-// test_ds.cpp - Unit test 7 kieu du lieu trong ds/ (rong, 1 phan tu, trung khoa, du lieu ngau nhien).
+// test_ds.cpp - Unit test 8 kieu du lieu trong ds/ (rong, 1 phan tu, trung khoa, du lieu ngau nhien).
 #include "kiem_tra.h"
 #include "../ds/DynamicArray.h"
 #include "../ds/DList.h"
@@ -240,5 +240,5 @@ static void testHeap() {
 
 int main() {
     testMang(); testDList(); testStackQueue(); testBST(); testAVL(); testVeLen(); testHash(); testHeap();
-    return tongKet("ds/ - 7 kieu du lieu");
+    return tongKet("ds/ - 8 kieu du lieu");
 }

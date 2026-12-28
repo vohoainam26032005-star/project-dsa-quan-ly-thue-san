@@ -1,137 +1,96 @@
-// man_hinh_queue_stack.cpp - Man hinh 4: hang cho (Queue) va hoan tac (Stack).
-// Phien C - Nam (tuan 6).
+// man_hinh_queue_stack.cpp - Man hinh 4: hang cho (Queue) va hoan tac (Stack). Nam.
 //
-// Queue: cac o nam ngang, mui ten tu front -> rear (FIFO).
-//        DAT bi trung lich -> enqueue o rear; HUY giai phong gio -> dequeue o front.
-// Stack: cac o chong len nhau, top o tren cung (LIFO).
-//        Moi lenh DAT, HUY -> push; UNDO -> pop.
+// Queue: khach xep hang truoc san, nguoi dung dau (FRONT) duoc xet truoc.
+//        DAT bi trung gio -> enqueue o REAR; HUY lam trong san -> dequeue o FRONT.
+// Stack: chong the, the tren cung (TOP) duoc lay ra truoc. DAT, HUY -> push; UNDO -> pop.
 #include "do_hoa.h"
 
 #include <graphics.h>
-#include <cstdio>
 
+static void veQueue(const TrangThaiVe& tt, int x1, int x2) {
+    chu(x1, DAU_VUNG + 10, "Hàng chờ (Queue)", CHU, 36, true);
+    chuPhai(x2, DAU_VUNG + 18, "vào trước ra trước", CHU_PHU, 24);
 
-static void veNhanMui(int x, int yNhan, int yMui, const char* nhan, int mau) {
-    chuGiua(x, yNhan, nhan, mau, 15);
-    muiTen(x, yNhan + 18, x, yMui, mau);
-}
-
-static void veQueue(const TrangThaiVe& tt, int top, int bottom) {
-    int trang = COLOR(255, 255, 255);
-    chu(40, top + 14, "Hang cho (Queue) - vao o REAR, ra o FRONT", MAU_CHU, 22);
-    chu(40, top + 42, "DAT bi trung lich -> enqueue.  HUY lam trong gio -> xet lan luot tu front, ai xep duoc thi xep (dequeue).",
-        MAU_CHU_PHU, 15);
-
-    int yHop = top + 110, caoHop = 78, rongHop = 150, khe = 34;
-    int x = 40;
+    int yChan = DAU_VUNG + 390;                                 // mat dat, cho nguoi dung
+    int xs = x1, ws = 220;                                      // san o dau hang
+    veSan(xs, yChan - 118, xs + ws, yChan - 10, SAN_BAN);
     if (tt.soCho == 0) {
-        hop(40, yHop, 40 + 360, yHop + caoHop, trang, MAU_VIEN);
-        chuGiua(40 + 180, yHop + 28, "Hang cho rong", MAU_CHU_PHU, 18, trang);
+        chu(xs + ws + 60, yChan - 82, "Không có ai chờ", CHU_PHU, 30);
         return;
     }
-    int toiDa = (RONG_CUA_SO - 80 + khe) / (rongHop + khe);
-    int soVe = tt.soCho;
-    if (soVe > VE_MAX_CHO) soVe = VE_MAX_CHO;
-    bool cat = soVe > toiDa;
-    if (cat) soVe = toiDa - 1;       // chua cho o "+N"
+    chuGiua(xs + ws / 2, yChan + 6, tt.hangCho[0].maSan + " đang bận", CHU, 23, true);
 
-    char buf[64];
+    int o = 132, x0 = xs + ws + 44;
+    int toiDa = (x2 - x0) / o;
+    int soVe = tt.soCho < VE_MAX_CHO ? tt.soCho : VE_MAX_CHO;
+    if (tt.soCho > toiDa) soVe = toiDa - 1;                     // chua cho cho "+N"
     for (int i = 0; i < soVe; i++) {
         const PhieuDat& p = tt.hangCho[i];
-        int nen = COLOR(255, 247, 237);
-        hop(x, yHop, x + rongHop, yHop + caoHop, nen, MAU_CANH_BAO);
-        std::sprintf(buf, "#%d  %s  %s", p.id, p.maSan.c_str(), inNgay(p.ngay).c_str());
-        chu(x + 8, yHop + 8, buf, MAU_CHU, 15, nen);
-        chu(x + 8, yHop + 30, inGio(p.batDau) + " - " + inGio(p.ketThuc), MAU_CHU, 15, nen);
-        chu(x + 8, yHop + 52, p.sdt, MAU_CHU_PHU, 14, nen);
-        // vua enqueue: phan tu cuoi hang duoc to vien
-        if (tt.ketQua.ma == KQ_VAO_HANG_CHO && p.id == tt.ketQua.idPhieu)
-            vienNoiBat(x, yHop, x + rongHop, yHop + caoHop);
-        if (i + 1 < soVe || cat) muiTen(x + rongHop + 3, yHop + caoHop / 2, x + rongHop + khe - 3, yHop + caoHop / 2, MAU_CHU_PHU);
-        x += rongHop + khe;
+        int x = x0 + i * o + o / 2;
+        bool vua = tt.ketQua.ma == KQ_VAO_HANG_CHO && p.id == tt.ketQua.idPhieu;
+        veNguoi(x, yChan - 10, 108, mauKhach(p.sdt));
+        chuGiua(x, yChan - 45, "#" + so(p.id), TRANG, 24, true);
+        hopBo(x - o / 2 + 4, yChan + 4, x + o / 2 - 4, yChan + 88, 10, vua ? NHAN_NHAT : TRANG, vua ? NHAN : VIEN, vua ? 3 : 1);
+        chuGiua(x, yChan + 10, tenNgan(tt, p.sdt), CHU, 23, true);
+        chuGiua(x, yChan + 34, inKhoang(p), CHU, 19);
+        chuGiua(x, yChan + 58, p.maSan + ", " + inNgay(p.ngay), CHU_PHU, 19);
+        if (i > 0) muiTen(x - o / 2 + 14, yChan - 62, x - o / 2 - 14, yChan - 62, CHU_PHU);      // di ve phia san
     }
-    if (cat) {
-        hop(x, yHop, x + rongHop, yHop + caoHop, trang, MAU_VIEN);
-        std::sprintf(buf, "+%d phan tu", tt.soCho - soVe);
-        chuGiua(x + rongHop / 2, yHop + 28, buf, MAU_CHU_PHU, 16, trang);
+    if (tt.soCho > soVe) chuGiua(x0 + soVe * o + o / 2, yChan - 70, "+" + so(tt.soCho - soVe), CHU_PHU, 40, true);
+
+    // hai dau hang
+    int xF = x0 + o / 2, xR = x0 + (soVe - 1) * o + o / 2, yn = yChan - 178;
+    chuGiua(xF, yn, soVe == 1 ? "FRONT = REAR" : "FRONT", CHINH, 24, true);
+    muiTen(xF, yn + 26, xF, yn + 48, CHINH, 3);
+    if (soVe > 1) {
+        chuGiua(xR, yn, "REAR", CHO, 24, true);
+        muiTen(xR, yn + 26, xR, yn + 48, CHO, 3);
     }
-
-    int xFront = 40 + rongHop / 2;
-    int xRear = 40 + (soVe - 1) * (rongHop + khe) + rongHop / 2;
-    if (cat) xRear = x + rongHop / 2;
-    veNhanMui(xFront, yHop - 44, yHop - 2, "FRONT", MAU_NHAN);
-    if (xRear != xFront) veNhanMui(xRear, yHop - 44, yHop - 2, "REAR", MAU_CANH_BAO);
-    else chu(xFront + 30, yHop - 44, "= REAR", MAU_CANH_BAO, 15);
-
-    std::sprintf(buf, "So phan tu: %d", tt.soCho);
-    chu(40, yHop + caoHop + 12, buf, MAU_CHU_PHU, 15);
 }
 
-static void veStack(const TrangThaiVe& tt, int top, int bottom) {
-    int trang = COLOR(255, 255, 255);
-    chu(40, top + 10, "Hoan tac (Stack) - push / pop o TOP", MAU_CHU, 22);
-    chu(40, top + 38, "Moi lenh DAT, HUY -> push.  UNDO -> pop phan tu tren cung va lam nguoc lai.",
-        MAU_CHU_PHU, 15);
+static void veStack(const TrangThaiVe& tt, int x1, int x2) {
+    chu(x1, DAU_VUNG + 10, "Hoàn tác (Stack)", CHU, 36, true);
+    chuPhai(x2, DAU_VUNG + 18, "vào sau ra trước", CHU_PHU, 24);
 
-    int caoO = 30, rongO = 430, xO = 150;
-    int yDay = bottom - 14;                       // day cua "coc"
-    int yDinhVung = top + 70;
-    int soToiDa = (yDay - yDinhVung) / caoO;
-    int soVe = tt.soHoanTac;
-    if (soVe > VE_MAX_STACK) soVe = VE_MAX_STACK;
-    bool cat = soVe > soToiDa;
-    if (cat) soVe = soToiDa - 1;
+    int yDay = CUOI_VUNG - 26, o = 45, xa = x1 + 78, xb = x2 - 8;
+    int toiDa = (yDay - DAU_VUNG - 90) / o;
+    int soVe = tt.soHoanTac < VE_MAX_STACK ? tt.soHoanTac : VE_MAX_STACK;
+    if (soVe > toiDa) soVe = toiDa;
+    // hop dung mo o tren
+    int yMieng = yDay - o * toiDa - 14;
+    doan(xa - 8, yMieng, xa - 8, yDay + 6, CHINH, 4);
+    doan(xb + 8, yMieng, xb + 8, yDay + 6, CHINH, 4);
+    doan(xa - 8, yDay + 6, xb + 8, yDay + 6, CHINH, 4);
+    if (tt.soHoanTac == 0) { chuGiua((xa + xb) / 2, yDay - 40, "Rỗng", CHU_PHU, 26); return; }
 
-    // thanh coc (mo o tren)
-    setcolor(MAU_CHU_PHU);
-    setlinestyle(SOLID_LINE, 0, 3);
-    int yMieng = yDay - caoO * (soVe + (cat ? 1 : 0)) - 18;
-    if (yMieng > yDay - caoO - 18) yMieng = yDay - caoO - 18;
-    line(xO - 6, yMieng, xO - 6, yDay + 4);
-    line(xO - 6, yDay + 4, xO + rongO + 6, yDay + 4);
-    line(xO + rongO + 6, yDay + 4, xO + rongO + 6, yMieng);
-    setlinestyle(SOLID_LINE, 0, 1);
-
-    if (tt.soHoanTac == 0) {
-        chuGiua(xO + rongO / 2, yDay - caoO + 6, "Stack rong", MAU_CHU_PHU, 16);
-        return;
-    }
-    // DAT duoc xep, DAT vao hang cho va HUY deu push 1 ban ghi
     bool vuaPush = (tt.loaiVuaChay == LENH_DAT || tt.loaiVuaChay == LENH_HUY) &&
                    (tt.ketQua.ma == KQ_THANH_CONG || tt.ketQua.ma == KQ_VAO_HANG_CHO);
-    // hoanTac[0] la top -> ve tu duoi len: phan tu duoi cung la hoanTac[soVe-1]
-    char buf[48];
-    int y = yDay;
-    if (cat) {
-        y -= caoO;
-        hop(xO, y + 2, xO + rongO, y + caoO - 2, trang, MAU_VIEN);
-        std::sprintf(buf, "... con %d phan tu ben duoi", tt.soHoanTac - soVe);
-        chuGiua(xO + rongO / 2, y + 8, buf, MAU_CHU_PHU, 14, trang);
+    for (int i = 0; i < soVe; i++) {                            // hoanTac[0] la top, ve tren cung
+        const MucHoanTac& m = tt.hoanTac[i];
+        int y = yDay - o * (soVe - i);
+        bool top = i == 0;
+        hopBo(xa, y + 2, xb, y + o - 2, 8, top ? NHAN_NHAT : TRANG, top ? NHAN : VIEN, top ? 2 : 1);
+        bool dat = m.loai == LENH_DAT;
+        int w = 58;
+        hopBo(xa + 7, y + 9, xa + 7 + w, y + o - 9, 6, dat ? SAN_TRONG : LOI);
+        chuGiua(xa + 7 + w / 2, y + 12, dat ? "ĐẶT" : "HỦY", TRANG, 20, true);
+        chu(xa + 76, y + 10, "#" + so(m.phieu.id) + "  " + m.phieu.maSan, CHU, 23, true);
+        chu(xa + 182, y + 11, inKhoang(m.phieu), CHU, 21);
+        if (m.vaoCho) chuPhai(xb - 12, y + 12, "vào chờ", CHO, 19);
+        else if (m.soTuCho > 0) chuPhai(xb - 12, y + 12, "+" + so(m.soTuCho) + " từ chờ", CHO, 19);
     }
-    for (int i = soVe - 1; i >= 0; i--) {
-        y -= caoO;
-        bool laTop = (i == 0);
-        int nen = laTop ? COLOR(219, 234, 254) : trang;
-        hop(xO, y + 2, xO + rongO, y + caoO - 2, nen, laTop ? MAU_NHAN : MAU_VIEN);
-        chu(xO + 10, y + 5, tt.hoanTac[i].moTa, MAU_CHU, 15, nen);
-        if (laTop && vuaPush)
-            vienNoiBat(xO, y + 2, xO + rongO, y + caoO - 2);
-        if (laTop) {
-            chu(xO - 110, y + 6, "TOP", MAU_NHAN, 17);
-            muiTen(xO - 66, y + caoO / 2, xO - 10, y + caoO / 2, MAU_NHAN);
-        }
-    }
-    if (vuaPush) chu(xO + rongO + 30, yDay - 50, "Vua PUSH 1 phan tu", MAU_NOI_BAT, 16);
+    int yt = yDay - o * soVe + o / 2;
+    chu(x1, yt - 13, "TOP", CHO, 25, true);
+    muiTen(x1 + 50, yt, xa - 12, yt, CHO, 3);
+    if (vuaPush) chuGiua((xa + xb) / 2, yMieng - 24, "push", CHO, 24, true);
     else if (tt.loaiVuaChay == LENH_UNDO && tt.ketQua.ma == KQ_THANH_CONG)
-        chu(xO + rongO + 30, yDay - 50, "Vua POP 1 phan tu (UNDO)", MAU_NOI_BAT, 16);
-    std::sprintf(buf, "So phan tu: %d", tt.soHoanTac);
-    chu(xO + rongO + 30, yDay - 20, buf, MAU_CHU_PHU, 15);
+        chuGiua((xa + xb) / 2, yMieng - 24, "pop", CHO, 24, true);
+    if (tt.soHoanTac > soVe) chu(x1, yDay - 24, "+" + so(tt.soHoanTac - soVe), CHU_PHU, 22);
 }
 
-void veManHinhQueueStack(const TrangThaiVe& tt, int top, int bottom) {
-    int giua = top + 250;
-    veQueue(tt, top, giua);
-    setcolor(MAU_VIEN);
-    line(40, giua, RONG_CUA_SO - 40, giua);
-    veStack(tt, giua + 6, bottom);
+void veManHinhQueueStack(const TrangThaiVe& tt) {
+    int giua = 892;
+    veQueue(tt, LE, giua - 30);
+    doan(giua, DAU_VUNG + 16, giua, CUOI_VUNG - 20, VIEN);
+    veStack(tt, giua + 24, RONG - LE);
 }
