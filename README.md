@@ -1,7 +1,9 @@
 # Quản lý thuê sân cầu lông VND
 
-Đồ án cuối kỳ môn Cấu trúc dữ liệu & Giải thuật (C++). Trọng tâm: **tự định nghĩa kiểu dữ liệu và dùng đúng mục đích**.
-Kịch bản lệnh soạn bằng Excel, lưu thành `.csv`. Chương trình đọc từng lệnh, thực thi trên các cấu trúc dữ liệu tự viết, rồi dùng `graphics.h` vẽ sân và chính các cấu trúc đó.
+Đồ án cuối kỳ môn Giải thuật và Cấu trúc dữ liệu (Algorithms and Data Structures, ALDS335764).
+Đề tài: **Thiết kế cấu trúc dữ liệu, thuật toán và xây dựng chương trình quản lý thuê sân thể thao**.
+Trọng tâm là chọn đúng cấu trúc dữ liệu cho từng thao tác; các cấu trúc được cài đặt riêng trong `ds/`, không dùng lớp chứa của STL.
+Kịch bản lệnh soạn bằng Excel, lưu thành `.csv`. Chương trình đọc từng lệnh, thực thi trên các cấu trúc dữ liệu đó, rồi dùng `graphics.h` vẽ sân và chính các cấu trúc này.
 
 ![Màn hình 1](docs/man_hinh_1.png)
 
@@ -14,19 +16,35 @@ Cơ sở có 8 sân, mở cửa 05:00 – 23:00. Giá một giờ (`data/bang_gi
 
 Phiếu nằm vắt qua 16:00 được cắt làm hai phần, mỗi phần tính theo giá của khung giờ đó.
 
+## Sơ đồ giải pháp
+
+Mỗi khối có ba dòng: nhiệm vụ, cấu trúc dữ liệu, thuật toán. Các sơ đồ khác nằm trong `docs/so_do/`, mở bằng draw.io để sửa được.
+
+![Sơ đồ khối](docs/so_do/2_so_do_khoi_vi.drawio.png)
+
 ## Cấu trúc thư mục
 
 | Thư mục / file | Phụ trách | Nội dung |
 |---|---|---|
 | `include/` | cả nhóm | Các kiểu dùng chung: `San`, `Khach`, `KhungGia`, `PhieuDat`, `Lenh`, `TrangThaiVe` |
-| `ds/` | Dương | Kiểu dữ liệu tự viết (template): `DynamicArray`, `DList`, `Stack`, `Queue`, `BST`, `AVL`, `HashTable`, `MinHeap` |
+| `ds/` | Dương | Các kiểu dữ liệu (template): `DynamicArray`, `DList`, `Stack`, `Queue`, `BST`, `AVL`, `HashTable`, `MinHeap` |
 | `core/` | Vũ | Đọc CSV, bảng giá, bộ chạy lệnh, sắp xếp, tham lam, quy hoạch động |
 | `gui/`, `main.cpp` | Nam | Vẽ bằng graphics.h, ghép chương trình |
 | `data/` | Vũ | `san.csv`, `khach.csv`, `bang_gia.csv`, `lenh.csv` (demo), `lenh_test.csv` (kiểm thử), `lenh_lon.csv` (10.000 lệnh), `kich_ban.xlsx` (soạn dữ liệu bằng Excel) |
 | `tests/` | cả nhóm | Unit test và kiểm thử tích hợp |
 | `benchmark/` | Nam | Đo hiệu năng, số liệu và biểu đồ Excel |
-| `docs/` | cả nhóm | Báo cáo, `Giai_thich_code.docx` (giải thích từng đoạn code), slide `.pptx` (lời nói nằm trong phần ghi chú) và bản `.pdf`, kịch bản demo |
+| `docs/` | cả nhóm | Xem bảng dưới |
 | `thu_vien/winbgim/` | – | Thư viện graphics.h (WinBGIm) đã build sẵn cho MinGW 32-bit |
+
+| File trong `docs/` | Nội dung |
+|---|---|
+| `Bao_cao_Quan_ly_thue_san.docx` | Báo cáo tiếng Việt |
+| `Report_Court_Rental_Management_EN.docx` | Báo cáo tiếng Anh, cùng nội dung |
+| `Slide_Quan_ly_thue_san.pptx`, `.pdf` | Slide; lời nói nằm trong phần ghi chú, bấm vào khối ở slide 4 để mở code |
+| `Kich_ban_thuyet_trinh.docx` | Lời nói từng slide, đoạn code ở file nào dòng nào, câu hỏi hay gặp, lời dẫn demo |
+| `Giai_thich_code.docx` | Giải thích từng đoạn code |
+| `kich_ban_demo.md` | Tóm tắt các bước demo |
+| `so_do/` | Sơ đồ khối và lưu đồ, bản Việt và Anh (`.drawio.png`) |
 
 ## Biên dịch và chạy
 
